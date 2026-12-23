@@ -366,10 +366,12 @@ html[data-btnstyle="outline"] .warn .btn { background: var(--paper); }
   .panel { max-height: 64dvh; }
 }
 
-/* ---------- Tablets and computers in landscape ----------
-   Enough room to put the tools in a column beside the tab instead of under it, which
-   keeps far more of the music on screen while editing. */
-@media (min-width: 900px) and (orientation: landscape) {
+/* ---------- Tablets and computers in landscape, and phones held sideways ----------
+   Enough width to put the tools in a column beside the tab instead of under it, which
+   keeps far more of the music on screen while editing. The second condition is the phone:
+   not very wide, but so short that tools under the tab would hide the tab completely. */
+@media (min-width: 900px) and (orientation: landscape),
+       (min-width: 560px) and (max-height: 640px) and (orientation: landscape) {
   body[data-mode="edit"] {
     grid-template-columns: 1fr minmax(300px, 36vw);
     grid-template-rows: auto auto 1fr auto;
@@ -379,12 +381,61 @@ html[data-btnstyle="outline"] .warn .btn { background: var(--paper); }
     grid-template-columns: minmax(300px, 36vw) 1fr;
     grid-template-areas: "top top" "stat stat" "panel main" "foot foot";
   }
-  body[data-mode="edit"] .panel { max-height: none; border-top: 0; border-left: 2px solid var(--border); }
+  /* container-type lets the keys below measure themselves against this column (cqi). */
+  body[data-mode="edit"] .panel { max-height: none; border-top: 0; border-left: 2px solid var(--border); container-type: inline-size; }
   body[data-mode="edit"][data-pad="left"] .panel { border-left: 0; border-right: 2px solid var(--border); }
   /* In a narrow side column the pad always stacks, whatever the position setting says. */
   body[data-mode="edit"] .edit,
-  body[data-mode="edit"][data-pad] .edit { grid-template-columns: 1fr; grid-template-areas: "top" "pad" "more"; }
-  body[data-mode="edit"] .pad { width: auto; justify-self: stretch; }
+  body[data-mode="edit"][data-pad] .edit { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "pad" "more"; }
+  /* Four keys per row: eight do not fit in a side column and were cut off on the right. */
+  body[data-mode="edit"] .pad { width: auto; justify-self: stretch; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body[data-mode="edit"] .pad button { min-height: calc(var(--ctl) + 4px); }   /* the full chosen size, Huge included */
+  /* Word keys shrink their text, only if needed, so big text settings still fit the key. */
+  body[data-mode="edit"] .pad button[data-k=rest], body[data-mode="edit"] .pad button[data-k=prev],
+  body[data-mode="edit"] .pad button[data-k=next], body[data-mode="edit"] .pad button[data-k=power],
+  body[data-mode="edit"] .pad button[data-k=plus] { font-size: min(0.9rem, 6.8cqi - 5px); }
+}
+
+/* ---------- Editing on a phone held sideways ----------
+   Builds on the side column above. Height is precious here, so the top bar becomes one row
+   where it fits, the status line sits over the tab only, and the footer steps aside. (The
+   alphaTab.net mark is part of the drawn tab, so it stays.) */
+@media (min-width: 560px) and (max-height: 640px) and (orientation: landscape) {
+  body[data-mode="edit"] {
+    grid-template-columns: minmax(0, 1fr) clamp(290px, 42vw, 380px);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "top top" "stat panel" "main panel";
+    /* Keep clear of the camera notch, which is at the side when the phone is sideways. */
+    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+  }
+  body[data-mode="edit"][data-pad="left"] {
+    grid-template-columns: clamp(290px, 42vw, 380px) minmax(0, 1fr);
+    grid-template-areas: "top top" "panel stat" "panel main";
+  }
+  body[data-mode="edit"] .foot { display: none; }
+  body[data-mode="edit"] .panel { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+
+  /* The two rows of the top bar share one line when there is room, and wrap when not.
+     Its buttons stop growing at Normal size; the tools beside the tab use the full size. */
+  body[data-mode="edit"] .top { display: flex; flex-wrap: wrap; column-gap: 6px; }
+  body[data-mode="edit"] .top .row { flex: 0 1 auto; }
+  body[data-mode="edit"] .top .row:first-child { flex: 1 1 345px; }
+  body[data-mode="edit"] .top button { min-height: min(var(--ctl), 46px); padding: 0 8px; }
+  body[data-mode="edit"] .top .btn.icon { min-width: min(var(--ctl), 46px); padding: 0; }
+
+  /* Number pad first. Back, Next, delete and Rest form its top row and stay in view while
+     the other keys scroll. Flex rather than grid, because a sticky grid item cannot leave
+     its own cell. */
+  body[data-mode="edit"][data-pad] .edit { grid-template-areas: "pad" "top" "more"; }
+  body[data-mode="edit"] .pad { display: flex; flex-wrap: wrap; }
+  body[data-mode="edit"] .pad button { flex: 0 0 calc(25% - 4.6px); min-width: 0; }   /* four keys and three 6px gaps */
+  body[data-mode="edit"] .pad button[data-k=prev], body[data-mode="edit"] .pad button[data-k=next] { order: -2; }
+  body[data-mode="edit"] .pad button[data-k=back], body[data-mode="edit"] .pad button[data-k=rest] { order: -1; }
+  body[data-mode="edit"] .pad button[data-k=prev], body[data-mode="edit"] .pad button[data-k=next],
+  body[data-mode="edit"] .pad button[data-k=back], body[data-mode="edit"] .pad button[data-k=rest] { position: sticky; top: 0; z-index: 1; }
+  /* Outline keys are see-through, so give the fixed row a background to hide what scrolls under it. */
+  html[data-btnstyle="outline"] body[data-mode="edit"] .pad button[data-k=prev], html[data-btnstyle="outline"] body[data-mode="edit"] .pad button[data-k=next],
+  html[data-btnstyle="outline"] body[data-mode="edit"] .pad button[data-k=back], html[data-btnstyle="outline"] body[data-mode="edit"] .pad button[data-k=rest] { background: var(--bg); }
 }
 
 /* ---------- Printing and saving as PDF ----------
