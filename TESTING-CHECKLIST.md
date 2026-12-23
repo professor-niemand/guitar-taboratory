@@ -54,9 +54,22 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Tap ? and read the technique guide. → *The descriptions match what you see in the tab.*
 - [ ] Type a root note on string 6 and tap Power. → *The fifth and octave appear on strings 5 and 4.*
 
-## 5. Song details and saving
+## 5. Naming a tab
 
-- [ ] Tap the song title. → *A box for title, artist, tempo, time signature and tuning.*
+- [ ] Make a new tab (My tabs -> + New tab). → *It asks you to name it straight away.*
+- [ ] Type a name and tap Save name. → *The name appears at the top, next to a pencil.*
+- [ ] Tap the name at the top. → *The rename box opens with the name already selected.*
+- [ ] Type a different name and press Enter. → *The name changes at the top and above the music.*
+- [ ] Open a Guitar Pro file, tap its name, rename it. → *The new name shows at the top and above the music. The original file on your computer is untouched.*
+- [ ] Go to My tabs and open that file again. → *Your name is still there, not the one inside the file.*
+- [ ] In My tabs, tap Rename on a tab you do NOT have open. → *It renames in the list; the open tab is unaffected.*
+- [ ] Tap Save..., and look at the File name box. → *It is already filled in with the tab's name.*
+- [ ] Change the file name, tick Guitar Pro, tap Save. → *The file in Downloads uses the name you typed.*
+- [ ] Save as PDF and look at the heading. → *The printed heading is your name, not a default.*
+
+## 6. Song details and saving
+
+- [ ] Tap the name at the top, then More details... → *A box for title, artist, tempo, time signature and tuning.*
 - [ ] Change tempo to 60, then play. → *Slower.*
 - [ ] Change tuning to Drop D, play a note on string 6. → *The string label changes to D and it sounds lower.*
 - [ ] Change time signature to 3/4. → *Bars are re-flowed to three beats.*
@@ -65,28 +78,30 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Save… → MIDI and Text. → *Both files download. The .mid file plays in a music player.*
 - [ ] On Android: Save… → Share…. → *The share sheet offers the file (if it does not, tell me).*
 
-## 6. Library and autosave
+## 7. Library and autosave
 
 - [ ] Make a change, close the tab or browser, open the app again. → *Your last tab and your change are still there.*
 - [ ] My tabs. → *All tabs listed, with the open one marked.*
-- [ ] Tap Copy on one. → *A “(copy)” appears.*
+- [ ] Tap Duplicate on one. → *A “(copy)” appears.*
 - [ ] Tap Delete on the copy. → *It asks first, then it is gone.*
 - [ ] Delete the tab that is currently open. → *It is gone, another tab opens, and it is still gone after a reload.*
 - [ ] Tap Back up all. → *A .json file downloads.*
 - [ ] Delete a tab, then Open file… and pick the .json backup. → *The status says tabs were restored and the deleted tab is back.*
 
-## 7. Settings
+## 8. Settings
 
 - [ ] Tap ⚙. Choose Dark, then Light, then Match device. → *Whole page and tab change colour. The sheet stays small so you can see the change.*
 - [ ] Change each of the 6 colours. → *The right part of the screen changes.*
-- [ ] Set Text to the same colour as Background. → *A warning appears. Tap Fix these colours: it goes away.*
+- [ ] Set Text to the same colour as Background. → *A note appears saying black or white is being used instead. Writing stays readable everywhere. Tap Put these colours back: the note goes away.*
+- [ ] Set Text to near-black, switch to Dark, and try all three button styles. → *Writing on every button stays readable in all three.*
+- [ ] Set Text to near-white in Light mode. → *The fret numbers in the tab stay readable.*
 - [ ] Fonts: try all four, then Text size, Fret numbers, Bold fret numbers, Tab size. → *Everything changes; numbers in the tab follow the font.*
 - [ ] Buttons: try every size, style and corners. → *Huge is easy to hit with big fingers.*
 - [ ] Number pad position: Left, Right, Bottom. → *The pad moves (on narrow phones it shifts sideways, on wide screens it moves to the side column).*
 - [ ] Reload the page. → *Your settings are still applied.*
 - [ ] Tap Reset all settings twice. → *Everything returns to the default look.*
 
-## 8. Phone, tablet and offline
+## 9. Phone, tablet and offline
 
 - [ ] Use it portrait on your phone: edit a bar with your thumbs. → *Pad and string buttons are reachable. Tell me what is awkward.*
 - [ ] Turn the phone sideways. → *Layout changes. It is cramped on a phone; tell me how bad it is.*
@@ -94,13 +109,14 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Install it (Chrome menu → Install app / Add to Home screen) from an https address such as GitHub Pages. → *It opens like an app.*
 - [ ] Switch on airplane mode and open the installed app. → *It still works.*
 
-## 9. Computer only
+## 10. Computer only
 
 - [ ] In Edit mode press number keys, arrows, Backspace, R, Space, Ctrl+Z / Ctrl+Y. → *Numbers type frets, arrows move, Backspace deletes, R makes a rest, Space plays, Ctrl+Z undoes.*
 
 ## Good to know
 
 - I could not hear anything while building this, so every item that says you hear something is untested by me.
+- Colours: writing now works out its own black or white whenever your colour would be too hard to read, so no colour choice can make the app unusable. The note in Settings tells you when that has happened.
 - Phones: a computer’s local address (http://192.168…) is not a “secure” address, so the phone browser may refuse sound, install and offline mode there. Test those on the https GitHub Pages address, or tell me what you see.
 - Not built yet: tapping the exact string line on the tab (use the string buttons), triplets, ties, several tracks in the editor, folders in the library, fretboard input, tuner.
 

@@ -2,63 +2,82 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- width=device-width makes the phone use its real width instead of pretending to be a
+       desktop; viewport-fit=cover lets the app paint into the notch area, which the CSS
+       then pads around with env(safe-area-inset-*). -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- The colour the phone paints around the app when installed. Updated live by the app. -->
   <meta name="theme-color" content="#2B3079">
   <title>Guitar Tab</title>
+  <!-- manifest + icons are what let the browser offer "Install app" / "Add to Home screen". -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
+<!-- data-mode switches between the practice tools and the editing tools.
+     data-pad is the "Number pad position" setting. Both are set by the app. -->
 <body data-mode="play" data-pad="bottom">
 
-  <!-- ============ TOP BAR ============ -->
+  <!-- ============================= TOP BAR ============================= -->
   <header class="top">
     <div class="row">
       <button class="btn" id="libBtn" type="button">☰ My tabs</button>
-      <button class="title" id="songTitle" type="button" title="Song details">Guitar Tab</button>
+      <!-- The title is also the rename button, hence the pencil. -->
+      <button class="title" id="songTitle" type="button" title="Tap to rename this tab">
+        <span id="songTitleText">Guitar Tab</span><span class="pen" aria-hidden="true">✎</span>
+      </button>
       <button class="btn" id="saveBtn" type="button">Save…</button>
       <button class="btn icon" id="settingsBtn" type="button" aria-label="Settings" title="Settings">⚙</button>
       <button class="btn icon" id="helpBtn" type="button" aria-label="Help" title="Help and technique guide">?</button>
     </div>
     <div class="row">
+      <!-- Edit or Practice. aria-pressed tells screen readers which one is active. -->
       <div class="seg" role="group" aria-label="Mode">
         <button type="button" id="modeEdit" aria-pressed="false">✎ Edit</button>
         <button type="button" id="modePlay" aria-pressed="true">Practice</button>
       </div>
-      <button class="btn icon primary" id="playBtn" type="button" aria-label="Play" title="Play / pause (Space)" disabled>▶</button>
+      <!-- Play and Stop stay in the top bar so they work in both modes.
+           They start disabled and are switched on once the instrument sounds have loaded. -->
+      <button class="btn icon primary" id="playBtn" type="button" aria-label="Play" title="Play or pause (Space)" disabled>▶</button>
       <button class="btn icon" id="stopBtn" type="button" aria-label="Stop" title="Stop" disabled>■</button>
       <button class="btn icon" id="undoBtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
       <button class="btn icon" id="redoBtn" type="button" aria-label="Redo" title="Redo (Ctrl+Y)">↷</button>
+      <!-- Only shown when an opened file is on screen, because those cannot be edited directly. -->
       <button class="btn" id="copyEditBtn" type="button" hidden>Edit a copy</button>
     </div>
   </header>
+
+  <!-- One line of feedback. role="status" + aria-live make a screen reader read changes out. -->
   <p class="status" id="status" role="status" aria-live="polite">Starting…</p>
 
-  <!-- ============ TAB AREA ============ -->
+  <!-- The file picker lives here, hidden; buttons elsewhere click it. -->
   <input type="file" id="fileInput" hidden
          accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl,.capx,.alphatex,.atex,.txt,.json">
 
+  <!-- ============================= THE TAB ============================= -->
   <main id="scroll">
     <div class="score-wrap">
-      <div id="score"></div>
-      <div id="sel" hidden></div>
+      <div id="score"></div>     <!-- alphaTab draws the music in here -->
+      <div id="sel" hidden></div><!-- the box showing the selected beat in Edit mode -->
     </div>
   </main>
 
-  <!-- ============ BOTTOM PANEL: edit tools or play tools ============ -->
+  <!-- ===================== TOOLS: EDIT OR PRACTICE ===================== -->
   <section class="panel" id="panel">
 
-    <!-- Edit tools -->
+    <!-- ---------- Editing tools ---------- -->
     <div id="editPanel" class="edit">
       <div class="edit-top">
         <div class="group">
           <div class="label">String <span class="hint" id="posInfo"></span></div>
+          <!-- Filled in by the app, because the labels change with the tuning. -->
           <div class="chips" id="stringRow" role="group" aria-label="String"></div>
         </div>
         <div class="group">
           <div class="label">Note length</div>
           <div class="chips" id="lengthRow" role="group" aria-label="Note length">
+            <!-- data-d is the musical length: 1 = whole note, 4 = quarter, 16 = sixteenth. -->
             <button type="button" data-d="1">Whole</button>
             <button type="button" data-d="2">Half</button>
             <button type="button" data-d="4" aria-pressed="true">Quarter</button>
@@ -70,11 +89,12 @@
         </div>
       </div>
 
+      <!-- The number pad. data-k is what the key does; the app reads it on tap. -->
       <div class="pad" id="pad" role="group" aria-label="Fret numbers">
         <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button>
         <button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button>
-        <button type="button" data-k="9">9</button><button type="button" data-k="0">0</button><button type="button" data-k="back" aria-label="Delete note">⌫</button><button type="button" data-k="rest">Rest</button>
-        <button type="button" data-k="prev">‹ Back</button><button type="button" data-k="next">Next ›</button><button type="button" data-k="plus" id="plusKey">+10</button><button type="button" data-k="power" title="Power chord">Power</button>
+        <button type="button" data-k="9">9</button><button type="button" data-k="0">0</button><button type="button" data-k="back" aria-label="Delete the note on this string">⌫</button><button type="button" data-k="rest">Rest</button>
+        <button type="button" data-k="prev">‹ Back</button><button type="button" data-k="next">Next ›</button><button type="button" data-k="plus" id="plusKey" title="Add ten to the next number you tap">+10</button><button type="button" data-k="power" title="Power chord from the note on this string">Power</button>
       </div>
 
       <div class="edit-more">
@@ -83,6 +103,7 @@
           <div class="chips" id="techRow" role="group" aria-label="Techniques"></div>
           <p class="tip" id="tip">Pick a note, then tap a technique. Tap ? for a guide.</p>
         </div>
+        <!-- <details> is a built-in fold-away section, no JavaScript needed. -->
         <details class="group tools">
           <summary>Bars and beats</summary>
           <div class="chips">
@@ -97,7 +118,7 @@
       </div>
     </div>
 
-    <!-- Play tools -->
+    <!-- ---------- Practice tools ---------- -->
     <div id="playPanel" class="play">
       <div class="chips">
         <label class="check"><input type="checkbox" id="metronome"> Metronome</label>
@@ -105,6 +126,7 @@
         <label class="check"><input type="checkbox" id="loop"> Loop</label>
       </div>
       <div class="chips">
+        <!-- <output> shows the slider's value as text next to it. -->
         <label class="slider">Speed <input type="range" id="speed" min="25" max="150" step="5" value="100"> <output id="speedOut">100%</output></label>
         <label class="slider">Zoom <input type="range" id="zoom" min="60" max="200" step="10" value="100"> <output id="zoomOut">100%</output></label>
       </div>
@@ -130,8 +152,9 @@
     Everything stays on this device; nothing is uploaded.
   </footer>
 
-  <!-- ============ DIALOGS ============ -->
+  <!-- ============================= DIALOGS ============================= -->
 
+  <!-- The library of saved tabs. -->
   <dialog id="libDlg" class="sheet">
     <h2>My tabs</h2>
     <p class="tip">Stored only in this browser on this device. Use “Back up all” now and then.</p>
@@ -144,9 +167,23 @@
     </div>
   </dialog>
 
+  <!-- Renaming. Used for the title in the top bar and the Rename button in the library. -->
+  <dialog id="nameDlg" class="sheet">
+    <h2 id="nameHead">Rename this tab</h2>
+    <label class="field wide">Name <input type="text" id="fName" maxlength="80" autocomplete="off"></label>
+    <p class="tip">This is the name shown in My tabs, printed above the music, and used for the file name when you save.</p>
+    <div class="chips">
+      <button class="btn primary" id="nameOk" type="button">Save name</button>
+      <button class="btn" id="nameCancel" type="button">Cancel</button>
+      <button class="btn" id="nameMore" type="button" hidden>More details…</button>
+    </div>
+  </dialog>
+
+  <!-- Saving a copy. The file name box is filled in from the tab's name. -->
   <dialog id="saveDlg" class="sheet">
     <h2>Save a copy</h2>
-    <p class="tip">Choose one or more. Files go to your Downloads folder.</p>
+    <label class="field wide">File name <input type="text" id="fileName" maxlength="80" autocomplete="off"></label>
+    <p class="tip" id="fileNameTip">The right ending (.gp, .mid, .alphatex) is added for you.</p>
     <label class="check"><input type="checkbox" id="fmtGp" checked> Guitar Pro (.gp) – opens in Guitar Pro and many other apps</label>
     <label class="check"><input type="checkbox" id="fmtPdf"> PDF – opens the print window, pick “Save as PDF”</label>
     <label class="check"><input type="checkbox" id="fmtMid"> MIDI (.mid) – the sound only</label>
@@ -158,19 +195,22 @@
     </div>
   </dialog>
 
+  <!-- Title, artist, tempo, time signature and tuning. -->
   <dialog id="songDlg" class="sheet">
     <h2>Song details</h2>
-    <label class="field wide">Title <input type="text" id="fTitle" maxlength="80"></label>
-    <label class="field wide">Artist <input type="text" id="fArtist" maxlength="80"></label>
+    <label class="field wide">Title <input type="text" id="fTitle" maxlength="80" autocomplete="off"></label>
+    <label class="field wide">Artist <input type="text" id="fArtist" maxlength="80" autocomplete="off"></label>
     <label class="field">Tempo (beats per minute) <input type="number" id="fTempo" min="20" max="300"></label>
     <label class="field">Time signature <select id="fTs"></select></label>
     <label class="field wide">Tuning <select id="fTuning"></select></label>
     <p class="tip">Changing the time signature re-flows the notes into new bars.</p>
     <div class="chips">
       <button class="btn primary" id="songOk" type="button">Done</button>
+      <button class="btn" id="songCancel" type="button">Cancel</button>
     </div>
   </dialog>
 
+  <!-- Asked before copying an opened file into the editor. -->
   <dialog id="copyDlg" class="sheet">
     <h2>Edit a copy?</h2>
     <p>This file will be copied into the editor as a new tab. Your original stays as it is.</p>
@@ -181,6 +221,7 @@
     </div>
   </dialog>
 
+  <!-- A general "are you sure?" used before anything that deletes. -->
   <dialog id="confirmDlg" class="sheet">
     <h2 id="confirmTitle">Are you sure?</h2>
     <p id="confirmText"></p>
@@ -190,6 +231,7 @@
     </div>
   </dialog>
 
+  <!-- Help and the technique guide. The guide list is filled in by the app. -->
   <dialog id="helpDlg" class="sheet">
     <h2>Help</h2>
     <h3>Making a tab</h3>
@@ -199,13 +241,17 @@
       <li>Tap <b>Next ›</b> to move on. Notes on different strings in the same beat make a chord.</li>
       <li>Tap <b>Play</b> to hear it. Your work is saved on this device as you go.</li>
     </ol>
+    <h3>Naming and saving</h3>
+    <p>Tap the name at the top to rename a tab. That name is printed above the music and
+       suggested as the file name when you tap Save.</p>
     <h3>Techniques</h3>
     <dl id="techGuide"></dl>
     <p class="tip">Keyboard on a computer: number keys type frets, arrow keys move, Backspace deletes, Space plays, Ctrl+Z undoes.</p>
     <div class="chips"><button class="btn primary" id="helpClose" type="button">Close</button></div>
   </dialog>
 
-  <!-- Settings: a bottom sheet that does NOT block the screen, so changes show live -->
+  <!-- Settings. Opened with show() rather than showModal() so the page stays live behind it
+       and the user can see their colour changes straight away. -->
   <dialog id="setDlg" class="sheet sheet-live" aria-label="Settings">
     <div class="sheet-head">
       <h2>Settings</h2>
@@ -225,6 +271,8 @@
       </div>
       <p class="tip" id="colourFor"></p>
       <div class="swatches" id="swatches"></div>
+      <p class="tip">Writing always picks its own black or white when your colour would be
+         too hard to read, so nothing here can leave the app unusable.</p>
       <div id="contrastWarn" class="warn" hidden></div>
     </div>
 
@@ -256,6 +304,7 @@
     </div>
   </dialog>
 
+  <!-- type="module" lets the file use import, and runs it after the page is built. -->
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

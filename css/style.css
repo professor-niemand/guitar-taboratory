@@ -1,9 +1,19 @@
 /* =====================================================================================
-   Guitar Tab - look and layout.
-   All colours, sizes and fonts come from CSS variables (--bg, --text, ...). The Settings
-   sheet changes those variables, so nothing here is hard-wired to one look.
+   style.css - the layout and look of the whole app.
+
+   Nothing here hard-codes a colour or a size. Everything reads a CSS variable such as
+   var(--bg) or var(--ctl), and appearance.js writes those variables onto the <html>
+   element whenever the user changes a setting. That is why the Settings sheet can change
+   the look instantly without reloading the page.
+
+   Label colours (--on-bg, --on-btn, --on-soft, --on-toolbar, --on-hl) are worked out in
+   appearance.js from the surface each one sits on, so button writing is always readable
+   whatever colours the user picks.
    ===================================================================================== */
 
+/* ---------- The four bundled fonts ----------
+   woff2 files sit in vendor/fonts, so no font is ever fetched from the internet.
+   font-display: swap means text shows immediately in a fallback font and swaps when ready. */
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; src: url("../vendor/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; src: url("../vendor/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Nunito"; font-weight: 400; src: url("../vendor/fonts/nunito-latin-400-normal.woff2") format("woff2"); font-display: swap; }
@@ -12,165 +22,323 @@
 @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url("../vendor/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("../vendor/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); font-display: swap; }
 
+/* ---------- Starting values for every variable ----------
+   These are only used for the instant before appearance.js runs, and as a safety net if
+   JavaScript is blocked. They match the light palette in appearance.js. */
 :root {
-  --bg: #F4F1EA; --paper: #FFFFFF; --text: #1F2430; --sub: #5d6270; --border: #cfcabd;
-  --toolbar: #2B3079; --on-toolbar: #FFFFFF; --btn: #2B3079; --on-btn: #FFFFFF; --soft: #e5e5ee;
-  --hl: #C8401B; --on-hl: #FFFFFF; --hl-soft: #f6ddd5;
-  --font: "Atkinson Hyperlegible", system-ui, sans-serif; --fs: 16px; --ctl: 46px; --radius: 10px;
+  --bg: #F4F1EA;          /* page background */
+  --paper: #FFFFFF;       /* behind the tab */
+  --text: #1F2430;        /* page writing (the user's choice) */
+  --sub: #5d6270;         /* quieter writing: hints, dates, the status line */
+  --border: #cfcabd;      /* outlines around text boxes and panels */
+  --toolbar: #2B3079;     /* the bar across the top */
+  --on-toolbar: #FFFFFF;  /* writing on the toolbar */
+  --btn: #2B3079;         /* filled button background */
+  --on-btn: #FFFFFF;      /* writing on a filled button */
+  --soft: #e5e5ee;        /* soft button background */
+  --on-soft: #1F2430;     /* writing on a soft button */
+  --on-bg: #1F2430;       /* writing on the page background (outline buttons) */
+  --on-paper: #1F2430;    /* writing on the tab paper (dialogs, text boxes) */
+  --hl: #C8401B;          /* highlight: playing cursor, selection, "on" buttons */
+  --on-hl: #FFFFFF;       /* writing on a highlighted button */
+  --font: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --fs: 16px;             /* base text size */
+  --ctl: 46px;            /* height of every button and text box */
+  --radius: 10px;         /* corner rounding */
 }
 
+/* Make width and height include padding and borders: much easier to reason about. */
 * { box-sizing: border-box; }
+
+/* Everything else is sized in rem, so this one line scales the whole app. */
 html { font-size: var(--fs); }
+
+/* The page is a grid of five stacked rows, named so the layout rules further down can
+   rearrange them for wide screens without touching the HTML.
+   100dvh is the visible height on phones, which shrinks as the browser bar appears. */
 body {
-  margin: 0; height: 100vh; height: 100dvh;
-  display: grid; grid-template-rows: auto auto 1fr auto auto; grid-template-columns: 1fr;
+  margin: 0;
+  height: 100vh;          /* fallback for older browsers */
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  grid-template-columns: 1fr;
   grid-template-areas: "top" "stat" "main" "panel" "foot";
-  background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.35;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.35;
 }
+
+/* The HTML hidden attribute should always win, whatever other rules say. */
 [hidden] { display: none !important; }
 
-/* ---------- Top bar ---------- */
-.top { grid-area: top; background: var(--toolbar); color: var(--on-toolbar); padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); }
+/* ---------- The bar across the top ---------- */
+.top {
+  grid-area: top;
+  background: var(--toolbar);
+  color: var(--on-toolbar);
+  padding: 6px 8px;
+  /* env(safe-area-inset-top) is the notch area on phones; 6px everywhere else. */
+  padding-top: max(6px, env(safe-area-inset-top));
+}
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 3px 0; }
-.spacer { flex: 1; }
-.title {
-  font: inherit; font-weight: 700; font-size: 1.15rem; color: inherit; background: none; border: 0; text-align: left;
-  min-height: var(--ctl); padding: 0 6px; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
-}
-.status { grid-area: stat; margin: 0; padding: 2px 10px; font-size: 0.82rem; color: var(--sub); background: var(--bg); min-height: 1.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- Buttons: one look for every kind, controlled by the settings ---------- */
-.btn, .chips button, .pad button, .seg button, select, input[type=number], input[type=text] {
-  font: inherit; color: inherit;
+/* The song title doubles as the rename button, so it has to look tappable but still
+   read as a heading. flex: 1 1 0 with min-width: 0 lets it shrink instead of pushing
+   the buttons off the edge on a narrow phone. */
+/* A flex row inside the button so a long name can be clipped while the pencil stays
+   pinned on the end: on a narrow phone the hint that this is tappable must not be the
+   first thing to disappear. */
+.title {
+  font: inherit; font-weight: 700; font-size: 1.15rem;
+  color: inherit; background: none;
+  border: 2px solid transparent; border-radius: var(--radius);
+  text-align: left; min-height: var(--ctl); padding: 0 8px;
+  flex: 1 1 0; min-width: 3.5em;
+  display: flex; align-items: center; gap: 5px;
+  cursor: pointer;
 }
+.title:hover, .title:focus-visible { border-color: var(--on-toolbar); }
+/* The name shrinks and gets an ellipsis; min-width: 0 is what allows a flex child to
+   shrink below the width of its own text. */
+.title #songTitleText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title .pen { flex: none; opacity: 0.8; font-weight: 400; }   /* the small pencil, never clipped */
+
+/* The status line: one row of feedback under the top bar. It never wraps, so the layout
+   below it cannot jump around as messages change length. */
+.status {
+  grid-area: stat; margin: 0; padding: 2px 10px;
+  font-size: 0.82rem; color: var(--sub); background: var(--bg);
+  min-height: 1.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ---------- Buttons ----------
+   Every clickable control shares one shape so the size and corner settings apply once. */
+
+/* Form controls do not inherit the page font by default, so say so explicitly. */
+.btn, .chips button, .pad button, .seg button, select, input[type=number], input[type=text] {
+  font: inherit;
+}
+
+/* The shared button shape. --ctl is the size setting, so Huge really is huge. */
 .btn, .chips button, .pad button, .seg button {
-  min-height: var(--ctl); padding: 0 14px; border-radius: var(--radius); cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 6px; user-select: none; touch-action: manipulation;
+  min-height: var(--ctl);
+  padding: 0 14px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 6px;
+  user-select: none;            /* stop a long press selecting the label text */
+  touch-action: manipulation;   /* stop the 300ms tap delay and double-tap zoom on phones */
   background: var(--btn); color: var(--on-btn); border: 2px solid var(--btn);
 }
-html[data-btnstyle="outline"] .btn, html[data-btnstyle="outline"] .chips button, html[data-btnstyle="outline"] .pad button, html[data-btnstyle="outline"] .seg button {
-  background: transparent; color: var(--text);
+
+/* Outline style: no fill, so the label sits on the page background and uses --on-bg. */
+html[data-btnstyle="outline"] .btn,
+html[data-btnstyle="outline"] .chips button,
+html[data-btnstyle="outline"] .pad button,
+html[data-btnstyle="outline"] .seg button {
+  background: transparent; color: var(--on-bg); border-color: var(--btn);
 }
-html[data-btnstyle="soft"] .btn, html[data-btnstyle="soft"] .chips button, html[data-btnstyle="soft"] .pad button, html[data-btnstyle="soft"] .seg button {
-  background: var(--soft); color: var(--text); border-color: var(--soft);
+
+/* Soft style: a faded fill, so the label uses --on-soft. */
+html[data-btnstyle="soft"] .btn,
+html[data-btnstyle="soft"] .chips button,
+html[data-btnstyle="soft"] .pad button,
+html[data-btnstyle="soft"] .seg button {
+  background: var(--soft); color: var(--on-soft); border-color: var(--soft);
 }
+
+/* A square button holding a single symbol, such as Play or the gear. */
 .btn.icon { padding: 0; min-width: var(--ctl); font-size: 1.2rem; }
-.btn:disabled, .chips button:disabled { opacity: 0.45; cursor: default; }
-.btn.primary, .chips button[aria-pressed="true"], .seg button[aria-pressed="true"], .pad button.on {
+
+/* Faded and unclickable, used while the sounds are still loading. */
+.btn:disabled, .chips button:disabled, .pad button:disabled { opacity: 0.45; cursor: default; }
+
+/* "This one is on": the main action, a pressed toggle, or the chosen option in a row.
+   aria-pressed is the accessibility attribute, so screen readers and the paint agree. */
+.btn.primary,
+.chips button[aria-pressed="true"],
+.seg button[aria-pressed="true"],
+.pad button.on {
   background: var(--hl); color: var(--on-hl); border-color: var(--hl);
 }
-.btn.danger { background: transparent; color: var(--text); border-color: #b3261e; }
-html[data-btnstyle="filled"] .btn.danger { background: #b3261e; color: #fff; }
-.top .btn, .top .seg button { background: transparent; color: var(--on-toolbar); border-color: var(--on-toolbar); }
-.top .seg button[aria-pressed="true"] { background: var(--hl); color: var(--on-hl); border-color: var(--hl); }
-.top .btn.primary { background: var(--hl); color: var(--on-hl); border-color: var(--hl); }
+
+/* Destructive actions keep a fixed red, because a warning should not depend on a theme. */
+.btn.danger { background: transparent; color: var(--on-bg); border-color: #b3261e; }
+html[data-btnstyle="filled"] .btn.danger { background: #b3261e; color: #fff; border-color: #b3261e; }
+
+/* Buttons inside the top bar sit on the toolbar colour, not the page background, so they
+   get their own rules. The html[data-btnstyle] part is there purely to out-rank the three
+   style rules above: without it, Outline style would paint toolbar buttons with --on-bg
+   and they could disappear against a dark toolbar. */
+html[data-btnstyle] .top .btn,
+html[data-btnstyle] .top .seg button {
+  background: transparent; color: var(--on-toolbar); border-color: var(--on-toolbar);
+}
+html[data-btnstyle] .top .seg button[aria-pressed="true"],
+html[data-btnstyle] .top .btn.primary {
+  background: var(--hl); color: var(--on-hl); border-color: var(--hl);
+}
+
+/* A clear ring around whatever the keyboard is on. Only shows for keyboard users. */
 .btn:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
   outline: 3px solid var(--hl); outline-offset: 2px;
 }
+/* On the toolbar the highlight ring can clash, so use the toolbar's own label colour. */
 .top .btn:focus-visible, .top button:focus-visible { outline-color: var(--on-toolbar); }
 
+/* A row of buttons where one is chosen, such as Light / Dark / Match device. */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .seg button { padding: 0 12px; }
 
+/* ---------- Text boxes, number boxes and dropdowns ----------
+   These sit on the paper colour, so they use --on-paper. */
 select, input[type=number], input[type=text] {
-  min-height: var(--ctl); padding: 0 10px; background: var(--paper); color: var(--text);
+  min-height: var(--ctl); padding: 0 10px;
+  background: var(--paper); color: var(--on-paper);
   border: 2px solid var(--border); border-radius: var(--radius);
 }
 input[type=number] { width: 5em; }
 input[type=text] { width: 100%; }
 input[type=range] { width: 9em; accent-color: var(--hl); min-height: var(--ctl); }
 input[type=checkbox] { width: 1.4em; height: 1.4em; accent-color: var(--hl); }
+
+/* Labels wrapping a control, so tapping the words works as well as the box itself. */
 .check, .field, .slider { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ctl); }
 .field.wide { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 8px 0; }
-output { min-width: 3.2em; }
+output { min-width: 3.2em; }   /* reserve room so the layout does not jiggle as numbers change */
 
-/* ---------- Tab area ---------- */
-#scroll { grid-area: main; min-height: 0; overflow: auto; background: var(--paper); border-top: 1px solid var(--border); -webkit-overflow-scrolling: touch; min-height: 120px; }
+/* ---------- The tab itself ---------- */
+#scroll {
+  grid-area: main;
+  min-height: 0;              /* lets this row shrink inside the grid instead of overflowing */
+  overflow: auto;             /* the tab scrolls, the rest of the page does not */
+  background: var(--paper);
+  border-top: 1px solid var(--border);
+  -webkit-overflow-scrolling: touch;   /* momentum scrolling on older iOS */
+}
+/* position: relative makes this the anchor the selection box is positioned against. */
 .score-wrap { position: relative; padding: 4px 6px 40px; }
 #score { color: var(--text); }
+
+/* The box showing which beat is selected in Edit mode. pointer-events: none lets taps
+   pass through to the tab underneath. */
 #sel {
-  position: absolute; pointer-events: none; z-index: 5; border: 3px solid var(--hl); border-radius: 6px;
+  position: absolute; pointer-events: none; z-index: 5;
+  border: 3px solid var(--hl); border-radius: 6px;
   background: color-mix(in srgb, var(--hl) 16%, transparent);
 }
-body[data-mode="play"] #sel { display: none; }
-.at-cursor-bar { background: color-mix(in srgb, var(--hl) 18%, transparent); }
-.at-selection div { background: color-mix(in srgb, var(--hl) 22%, transparent); }
-.at-cursor-beat { background: var(--hl); width: 3px; }
-.at-highlight * { fill: var(--hl); stroke: var(--hl); }
+body[data-mode="play"] #sel { display: none; }   /* no selection box while practising */
 
-/* ---------- Bottom panel ---------- */
-.panel { grid-area: panel; min-height: 0; background: var(--bg); border-top: 2px solid var(--border); padding: 6px 8px; overflow: auto; max-height: 56dvh; }
+/* alphaTab adds these classes itself while playing. color-mix keeps them tinted with
+   whatever highlight colour the user chose. */
+.at-cursor-bar { background: color-mix(in srgb, var(--hl) 18%, transparent); }   /* the bar being played */
+.at-selection div { background: color-mix(in srgb, var(--hl) 22%, transparent); }
+.at-cursor-beat { background: var(--hl); width: 3px; }                            /* the moving line */
+.at-highlight * { fill: var(--hl); stroke: var(--hl); }                           /* the note being played */
+
+/* ---------- The panel of tools under the tab ---------- */
+.panel {
+  grid-area: panel; min-height: 0;
+  background: var(--bg); border-top: 2px solid var(--border);
+  padding: 6px 8px; overflow: auto;
+  max-height: 56dvh;          /* never let the tools eat the whole screen */
+}
+/* Only one set of tools is on screen at a time, chosen by the mode on <body>. */
 body[data-mode="play"] #editPanel, body[data-mode="edit"] #playPanel { display: none; }
+
 .group { margin: 4px 0 8px; }
 .label { font-size: 0.8rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.04em; margin: 4px 0; }
 .hint { font-weight: 400; text-transform: none; letter-spacing: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
 .chips button { min-height: calc(var(--ctl) - 4px); padding: 0 12px; }
+#lengthRow button, #stringRow button { padding: 0 9px; }
 #stringRow button { min-width: calc(var(--ctl) + 4px); font-weight: 700; }
 .tip { font-size: 0.85rem; color: var(--sub); margin: 4px 0; }
 .tools summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-weight: 700; }
 
+/* ---------- The edit panel and its number pad ----------
+   Three named areas so the pad can be moved above or beside the other tools by the
+   "Number pad position" setting, without changing the HTML order. */
 .edit { display: grid; gap: 6px; grid-template-columns: 1fr; grid-template-areas: "top" "pad" "more"; }
-.edit-top { grid-area: top; } .pad { grid-area: pad; } .edit-more { grid-area: more; }
-.pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.pad button { min-height: calc(var(--ctl) + 4px); padding: 0 4px; font-size: 1.15rem; font-weight: 700; }
-.pad button[data-k=rest], .pad button[data-k=prev], .pad button[data-k=next], .pad button[data-k=power], .pad button[data-k=plus] { font-size: 0.9rem; }
-#lengthRow button, #stringRow button { padding: 0 9px; }
-.pad button { white-space: nowrap; }
+.edit-top { grid-area: top; }
+.edit-more { grid-area: more; }
+.pad { grid-area: pad; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pad button { min-height: calc(var(--ctl) + 4px); padding: 0 4px; font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+/* The word keys need smaller text than the digits so they fit the same square. */
+.pad button[data-k=rest], .pad button[data-k=prev], .pad button[data-k=next],
+.pad button[data-k=power], .pad button[data-k=plus] { font-size: 0.9rem; }
+
+/* From tablet width the pad can be one wide row of eight instead of four by four. */
 @media (min-width: 700px) {
   body[data-pad="bottom"] .pad { grid-template-columns: repeat(8, 1fr); }
 }
-/* Pad on the left or right when there is room beside the other tools */
+
+/* With a bit of width the pad can sit beside the other tools, left or right. */
 @media (min-width: 600px) {
   body[data-pad="left"] .edit  { grid-template-columns: minmax(250px, 38%) 1fr; grid-template-areas: "pad top" "pad more"; align-items: start; }
   body[data-pad="right"] .edit { grid-template-columns: 1fr minmax(250px, 38%); grid-template-areas: "top pad" "more pad"; align-items: start; }
 }
+
+/* On a narrow phone there is no room beside it, so Left and Right just shift the pad
+   towards that thumb instead. */
 @media (max-width: 599px) {
   body[data-pad="left"] .pad { width: 82%; }
   body[data-pad="right"] .pad { width: 82%; justify-self: end; }
 }
-/* Wide landscape screens (tablets, computers): tools become a side column */
-@media (min-width: 900px) and (orientation: landscape), (min-width: 560px) and (orientation: landscape) and (max-height: 640px) {
-  body[data-mode="edit"] { grid-template-columns: 1fr minmax(300px, 36vw); grid-template-rows: auto auto 1fr auto; grid-template-areas: "top top" "stat stat" "main panel" "foot foot"; }
-  body[data-mode="edit"][data-pad="left"] { grid-template-columns: minmax(300px, 36vw) 1fr; grid-template-areas: "top top" "stat stat" "panel main" "foot foot"; }
-  body[data-mode="edit"] .panel { max-height: none; border-top: 0; border-left: 2px solid var(--border); }
-  body[data-mode="edit"][data-pad="left"] .panel { border-left: 0; border-right: 2px solid var(--border); }
-  body[data-mode="edit"] .edit, body[data-mode="edit"][data-pad] .edit { grid-template-columns: 1fr; grid-template-areas: "top" "pad" "more"; }
-  body[data-mode="edit"] .pad { width: auto; }
-}
 
-/* Phone held sideways: number pad first so it is visible without scrolling */
-@media (orientation: landscape) and (max-height: 640px) {
-  body[data-mode="edit"] .edit, body[data-mode="edit"][data-pad] .edit { grid-template-areas: "pad" "top" "more"; }
-  body[data-mode="edit"] .pad button { min-height: 40px; }
+/* ---------- The footer ---------- */
+.foot {
+  grid-area: foot; font-size: 0.72rem; color: var(--sub);
+  padding: 3px 8px;
+  padding-bottom: max(3px, env(safe-area-inset-bottom));   /* clear of the phone's home bar */
+  background: var(--bg);
 }
-
-.foot { grid-area: foot; font-size: 0.72rem; color: var(--sub); padding: 3px 8px; padding-bottom: max(3px, env(safe-area-inset-bottom)); background: var(--bg); }
 .foot a { color: inherit; }
 
-/* ---------- Dialogs ---------- */
+/* ---------- Dialogs ----------
+   <dialog> gives us a real pop-up with keyboard and screen-reader handling built in. */
 dialog.sheet {
-  background: var(--paper); color: var(--text); border: 2px solid var(--border); border-radius: calc(var(--radius) + 4px);
-  width: min(94vw, 580px); max-height: 88dvh; padding: 14px 16px; font-family: var(--font);
+  background: var(--paper); color: var(--on-paper);
+  border: 2px solid var(--border); border-radius: calc(var(--radius) + 4px);
+  width: min(94vw, 580px); max-height: 88dvh; padding: 14px 16px;
+  font-family: var(--font);
 }
-dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.5); }   /* dims the page behind */
 dialog.sheet h2 { margin: 0 0 6px; font-size: 1.25rem; }
 dialog.sheet h3 { margin: 14px 0 4px; font-size: 1rem; }
+
+/* The Settings sheet is different: it is opened with show() rather than showModal(), so
+   the page stays usable and the user can watch colours change as they pick them. It is
+   pinned to the bottom and kept short so most of the app stays visible. */
 dialog.sheet-live {
-  position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: none; max-height: 46dvh; overflow: auto;
-  border-radius: 14px 14px 0 0; border-width: 2px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
+  position: fixed; inset: auto 0 0 0; margin: 0;
+  width: 100%; max-width: none; max-height: 46dvh; overflow: auto;
+  border-radius: 14px 14px 0 0; border-width: 2px 0 0;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
 }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tabs { margin: 6px 0; }
+
+/* Lists inside dialogs: the library, the "not copied" notes, the technique guide. */
 .list { list-style: none; margin: 8px 0; padding: 0; max-height: 46dvh; overflow: auto; }
 .list li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--border); }
-.list li .grow { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: var(--text); font: inherit; min-height: var(--ctl); cursor: pointer; }
+.list li .grow { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: var(--on-paper); font: inherit; min-height: var(--ctl); cursor: pointer; }
 .list li .grow b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list li .grow small { color: var(--sub); }
 .list.plain li { border: 0; display: list-item; list-style: disc; margin-left: 1.2em; }
+/* Marks the tab that is currently open. */
 .list li.current .grow b::after { content: "  (open)"; color: var(--hl); font-weight: 400; }
-dl { margin: 4px 0; } dt { font-weight: 700; margin-top: 8px; } dd { margin: 0; color: var(--sub); }
+/* The row of small buttons on each library entry. */
+.list li .acts { display: flex; gap: 4px; flex: none; }
+.list li .acts button { padding: 0 10px; min-height: calc(var(--ctl) - 6px); font-size: 0.85rem; }
 
+dl { margin: 4px 0; }
+dt { font-weight: 700; margin-top: 8px; }
+dd { margin: 0; color: var(--sub); }
+
+/* ---------- Settings: colour swatches and the warning ---------- */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 8px 0; }
 .swatch { display: flex; align-items: center; gap: 8px; min-height: var(--ctl); border: 2px solid var(--border); border-radius: var(--radius); padding: 4px 8px; background: var(--paper); }
 .swatch input[type=color] { width: 38px; height: 38px; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -178,15 +346,56 @@ dl { margin: 4px 0; } dt { font-weight: 700; margin-top: 8px; } dd { margin: 0; 
 .warn { border-left: 5px solid #b3261e; background: color-mix(in srgb, #b3261e 12%, var(--paper)); padding: 8px 10px; margin: 8px 0; border-radius: 6px; }
 .warn p { margin: 2px 0; }
 
-/* ---------- Printing / PDF ---------- */
+/* ---------- Phone held sideways ----------
+   Very little height, so the number pad goes first and the keys shrink; otherwise the
+   pad would be below the fold and the user would have to scroll to type a note. */
+@media (orientation: landscape) and (max-height: 640px) {
+  body[data-mode="edit"] .edit,
+  body[data-mode="edit"][data-pad] .edit { grid-template-areas: "pad" "top" "more"; grid-template-columns: 1fr; }
+  body[data-mode="edit"] .pad button { min-height: 40px; }
+  .panel { max-height: 64dvh; }
+}
+
+/* ---------- Tablets and computers in landscape ----------
+   Enough room to put the tools in a column beside the tab instead of under it, which
+   keeps far more of the music on screen while editing. */
+@media (min-width: 900px) and (orientation: landscape) {
+  body[data-mode="edit"] {
+    grid-template-columns: 1fr minmax(300px, 36vw);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "top top" "stat stat" "main panel" "foot foot";
+  }
+  body[data-mode="edit"][data-pad="left"] {
+    grid-template-columns: minmax(300px, 36vw) 1fr;
+    grid-template-areas: "top top" "stat stat" "panel main" "foot foot";
+  }
+  body[data-mode="edit"] .panel { max-height: none; border-top: 0; border-left: 2px solid var(--border); }
+  body[data-mode="edit"][data-pad="left"] .panel { border-left: 0; border-right: 2px solid var(--border); }
+  /* In a narrow side column the pad always stacks, whatever the position setting says. */
+  body[data-mode="edit"] .edit,
+  body[data-mode="edit"][data-pad] .edit { grid-template-columns: 1fr; grid-template-areas: "top" "pad" "more"; }
+  body[data-mode="edit"] .pad { width: auto; justify-self: stretch; }
+}
+
+/* ---------- Printing and saving as PDF ----------
+   The .printing class is added by the app just before it opens the print window, so the
+   same tidy-up applies whether the user prints from the app or from the browser menu. */
 body.printing { display: block; height: auto; background: #fff; }
-body.printing .top, body.printing .status, body.printing .panel, body.printing .foot, body.printing #sel, body.printing dialog { display: none !important; }
+body.printing .top, body.printing .status, body.printing .panel,
+body.printing .foot, body.printing #sel, body.printing dialog { display: none !important; }
 body.printing #scroll { overflow: visible; border: 0; background: #fff; }
-body.printing #score { width: 760px; margin: 0 auto; }
+body.printing #score { width: 760px; margin: 0 auto; }   /* a page-like width, centred */
 body.printing .at-cursor-bar, body.printing .at-cursor-beat, body.printing .at-selection { display: none; }
+
 @media print {
   @page { size: A4; margin: 12mm; }
   body { display: block; height: auto; background: #fff; }
   .top, .status, .panel, .foot, #sel, dialog { display: none !important; }
   #scroll { overflow: visible; border: 0; background: #fff; }
+}
+
+/* ---------- Respect "reduce motion" ----------
+   Some people get motion sick or find animation distracting; the device setting says so. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
