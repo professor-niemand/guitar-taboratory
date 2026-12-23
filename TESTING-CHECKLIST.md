@@ -1,0 +1,109 @@
+# Guitar Tab – testing checklist
+
+Tick each box. If something does not behave as written, note the number and what you saw.
+
+## 0. Getting it running
+
+- [ ] Unzip the file. Open a terminal in the tabapp folder and run: python3 -m http.server 8080 → *No error, and it says it is serving on port 8080.*
+- [ ] Open http://localhost:8080 in Chrome (computer). → *The Sample riff tab appears and the status line says Ready.*
+- [ ] Try the same on your phone (see the note at the end about phones). → *Note what happens.*
+
+## 1. Practice mode (hear it)
+
+- [ ] Tap the ▶ button. → *You hear a guitar-like sound; the orange cursor moves and the page scrolls with it.*
+- [ ] Tap ❚❚, then ■. → *Pause keeps its place; Stop goes back to the start.*
+- [ ] Move the Speed slider to 50%, then play. → *Slower. The % number changes.*
+- [ ] Tick Metronome, then play. → *You hear clicks. Untick: they stop.*
+- [ ] Tick Count-in, press play. → *One bar of clicks before the music.*
+- [ ] Tick Loop, play and wait. → *It starts again from the beginning by itself.*
+- [ ] Open Practice tools, tick Loop only bars, choose bars 2 to 3. → *Only those bars repeat.*
+- [ ] Tick Speed trainer (start 60, faster by 5) with Loop on, and let it repeat a few times. → *The speed number climbs a little on every repeat, up to 100%.*
+- [ ] Move the Zoom slider. → *The tab gets bigger and smaller.*
+- [ ] Tap a bar while stopped, then play. → *Playback starts from where you tapped.*
+
+## 2. Opening files
+
+- [ ] Tap My tabs, then Open file…, and pick a real Guitar Pro file (.gp, .gp5 …). → *It appears and plays. Tell me if anything looks or sounds wrong.*
+- [ ] Drag a file onto the page (computer only). → *It opens.*
+- [ ] Tap Edit while a file is open. → *A box says it will make an editable copy and lists what is not copied.*
+- [ ] Tap Make an editable copy. → *A new tab “… (copy)” opens in Edit mode. The original is still in My tabs.*
+
+## 3. Making a tab
+
+- [ ] My tabs → + New tab. → *An empty tab opens in Edit mode.*
+- [ ] Tap a spot on the tab. → *A coloured box shows which beat is picked; the line above the strings says the bar and beat.*
+- [ ] Pick string 5, length Quarter, tap 3 on the pad. → *A 3 appears on the 5th line of the tab.*
+- [ ] Tap Next ›, then 5. → *A second note appears one step on.*
+- [ ] Pick another string and tap a number on the same beat. → *Two numbers stacked: a chord.*
+- [ ] Tap +10 then 2. → *Fret 12. (The key shows +10 while waiting.)*
+- [ ] Tap 1 then quickly 2. → *Also becomes 12.*
+- [ ] Tap Rest, then ⌫. → *Rest makes the beat silent; ⌫ removes the note on the chosen string.*
+- [ ] Change Note length to 8th and type notes with Next ›. → *Notes get shorter and fit more per bar. The bar always adds up.*
+- [ ] Press Next › past the end of the last bar. → *A new bar is added.*
+- [ ] Open Bars and beats: try + Bar after, Copy bar, Delete bar, Insert beat, Delete beat. → *Each does what it says; Delete bar asks first.*
+- [ ] Use ↶ and ↷. → *Each step undoes or redoes one change.*
+- [ ] Tap ▶ while in Edit mode. → *It plays what you made.*
+
+## 4. Techniques (look and sound)
+
+- [ ] Type two notes on the same string, pick the first, tap Hammer / pull. → *A curve and an H appear. It sounds smooth.*
+- [ ] Same with Slide. → *A line and “sl.” appear. The pitch slides.*
+- [ ] Tap Bend repeatedly. → *Cycles ½, full, off. An arrow appears and you hear the pitch go up.*
+- [ ] Vibrato, Palm mute. → *A wavy line / “P.M.” appear. Palm mute sounds shorter and chunkier.*
+- [ ] Tapping, Harmonic, Tremolo pick, Dead note, Let ring, Dive bomb. → *T / <12>-style number / slash / x / “LetRing” / a falling line appear. Tell me which ones sound wrong.*
+- [ ] Tap ? and read the technique guide. → *The descriptions match what you see in the tab.*
+- [ ] Type a root note on string 6 and tap Power. → *The fifth and octave appear on strings 5 and 4.*
+
+## 5. Song details and saving
+
+- [ ] Tap the song title. → *A box for title, artist, tempo, time signature and tuning.*
+- [ ] Change tempo to 60, then play. → *Slower.*
+- [ ] Change tuning to Drop D, play a note on string 6. → *The string label changes to D and it sounds lower.*
+- [ ] Change time signature to 3/4. → *Bars are re-flowed to three beats.*
+- [ ] Save… → tick Guitar Pro → Save. → *A .gp file lands in Downloads. Does it open in Guitar Pro (or another app you have)?*
+- [ ] Save… → tick PDF → Save. → *The print window opens. Choose Save as PDF. The PDF should be black on white, even if you use dark mode.*
+- [ ] Save… → MIDI and Text. → *Both files download. The .mid file plays in a music player.*
+- [ ] On Android: Save… → Share…. → *The share sheet offers the file (if it does not, tell me).*
+
+## 6. Library and autosave
+
+- [ ] Make a change, close the tab or browser, open the app again. → *Your last tab and your change are still there.*
+- [ ] My tabs. → *All tabs listed, with the open one marked.*
+- [ ] Tap Copy on one. → *A “(copy)” appears.*
+- [ ] Tap Delete on the copy. → *It asks first, then it is gone.*
+- [ ] Delete the tab that is currently open. → *It is gone, another tab opens, and it is still gone after a reload.*
+- [ ] Tap Back up all. → *A .json file downloads.*
+- [ ] Delete a tab, then Open file… and pick the .json backup. → *The status says tabs were restored and the deleted tab is back.*
+
+## 7. Settings
+
+- [ ] Tap ⚙. Choose Dark, then Light, then Match device. → *Whole page and tab change colour. The sheet stays small so you can see the change.*
+- [ ] Change each of the 6 colours. → *The right part of the screen changes.*
+- [ ] Set Text to the same colour as Background. → *A warning appears. Tap Fix these colours: it goes away.*
+- [ ] Fonts: try all four, then Text size, Fret numbers, Bold fret numbers, Tab size. → *Everything changes; numbers in the tab follow the font.*
+- [ ] Buttons: try every size, style and corners. → *Huge is easy to hit with big fingers.*
+- [ ] Number pad position: Left, Right, Bottom. → *The pad moves (on narrow phones it shifts sideways, on wide screens it moves to the side column).*
+- [ ] Reload the page. → *Your settings are still applied.*
+- [ ] Tap Reset all settings twice. → *Everything returns to the default look.*
+
+## 8. Phone, tablet and offline
+
+- [ ] Use it portrait on your phone: edit a bar with your thumbs. → *Pad and string buttons are reachable. Tell me what is awkward.*
+- [ ] Turn the phone sideways. → *Layout changes. It is cramped on a phone; tell me how bad it is.*
+- [ ] Try it on a tablet, both ways. → *The tools sit in a side column.*
+- [ ] Install it (Chrome menu → Install app / Add to Home screen) from an https address such as GitHub Pages. → *It opens like an app.*
+- [ ] Switch on airplane mode and open the installed app. → *It still works.*
+
+## 9. Computer only
+
+- [ ] In Edit mode press number keys, arrows, Backspace, R, Space, Ctrl+Z / Ctrl+Y. → *Numbers type frets, arrows move, Backspace deletes, R makes a rest, Space plays, Ctrl+Z undoes.*
+
+## Good to know
+
+- I could not hear anything while building this, so every item that says you hear something is untested by me.
+- Phones: a computer’s local address (http://192.168…) is not a “secure” address, so the phone browser may refuse sound, install and offline mode there. Test those on the https GitHub Pages address, or tell me what you see.
+- Not built yet: tapping the exact string line on the tab (use the string buttons), triplets, ties, several tracks in the editor, folders in the library, fretboard input, tuner.
+
+## What to send me
+
+The number of each item that did not work, what you expected, what happened, which device and browser you used. A screenshot helps.

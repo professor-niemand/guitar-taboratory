@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2B3079">
+  <title>Guitar Tab</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="play" data-pad="bottom">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="top">
+    <div class="row">
+      <button class="btn" id="libBtn" type="button">☰ My tabs</button>
+      <button class="title" id="songTitle" type="button" title="Song details">Guitar Tab</button>
+      <button class="btn" id="saveBtn" type="button">Save…</button>
+      <button class="btn icon" id="settingsBtn" type="button" aria-label="Settings" title="Settings">⚙</button>
+      <button class="btn icon" id="helpBtn" type="button" aria-label="Help" title="Help and technique guide">?</button>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Mode">
+        <button type="button" id="modeEdit" aria-pressed="false">✎ Edit</button>
+        <button type="button" id="modePlay" aria-pressed="true">Practice</button>
+      </div>
+      <button class="btn icon primary" id="playBtn" type="button" aria-label="Play" title="Play / pause (Space)" disabled>▶</button>
+      <button class="btn icon" id="stopBtn" type="button" aria-label="Stop" title="Stop" disabled>■</button>
+      <button class="btn icon" id="undoBtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
+      <button class="btn icon" id="redoBtn" type="button" aria-label="Redo" title="Redo (Ctrl+Y)">↷</button>
+      <button class="btn" id="copyEditBtn" type="button" hidden>Edit a copy</button>
+    </div>
+  </header>
+  <p class="status" id="status" role="status" aria-live="polite">Starting…</p>
+
+  <!-- ============ TAB AREA ============ -->
+  <input type="file" id="fileInput" hidden
+         accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml,.mxl,.capx,.alphatex,.atex,.txt,.json">
+
+  <main id="scroll">
+    <div class="score-wrap">
+      <div id="score"></div>
+      <div id="sel" hidden></div>
+    </div>
+  </main>
+
+  <!-- ============ BOTTOM PANEL: edit tools or play tools ============ -->
+  <section class="panel" id="panel">
+
+    <!-- Edit tools -->
+    <div id="editPanel" class="edit">
+      <div class="edit-top">
+        <div class="group">
+          <div class="label">String <span class="hint" id="posInfo"></span></div>
+          <div class="chips" id="stringRow" role="group" aria-label="String"></div>
+        </div>
+        <div class="group">
+          <div class="label">Note length</div>
+          <div class="chips" id="lengthRow" role="group" aria-label="Note length">
+            <button type="button" data-d="1">Whole</button>
+            <button type="button" data-d="2">Half</button>
+            <button type="button" data-d="4" aria-pressed="true">Quarter</button>
+            <button type="button" data-d="8">8th</button>
+            <button type="button" data-d="16">16th</button>
+            <button type="button" data-d="32">32nd</button>
+            <button type="button" id="dotBtn" aria-pressed="false">Dotted</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pad" id="pad" role="group" aria-label="Fret numbers">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button>
+        <button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button>
+        <button type="button" data-k="9">9</button><button type="button" data-k="0">0</button><button type="button" data-k="back" aria-label="Delete note">⌫</button><button type="button" data-k="rest">Rest</button>
+        <button type="button" data-k="prev">‹ Back</button><button type="button" data-k="next">Next ›</button><button type="button" data-k="plus" id="plusKey">+10</button><button type="button" data-k="power" title="Power chord">Power</button>
+      </div>
+
+      <div class="edit-more">
+        <div class="group">
+          <div class="label">Techniques <span class="hint">(tap to switch on or off)</span></div>
+          <div class="chips" id="techRow" role="group" aria-label="Techniques"></div>
+          <p class="tip" id="tip">Pick a note, then tap a technique. Tap ? for a guide.</p>
+        </div>
+        <details class="group tools">
+          <summary>Bars and beats</summary>
+          <div class="chips">
+            <button type="button" id="addBar">+ Bar after</button>
+            <button type="button" id="dupBar">Copy bar</button>
+            <button type="button" id="delBar">Delete bar</button>
+            <button type="button" id="insBeat">Insert beat</button>
+            <button type="button" id="delBeat">Delete beat</button>
+            <button type="button" id="songBtn">Song details…</button>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- Play tools -->
+    <div id="playPanel" class="play">
+      <div class="chips">
+        <label class="check"><input type="checkbox" id="metronome"> Metronome</label>
+        <label class="check"><input type="checkbox" id="countIn"> Count-in</label>
+        <label class="check"><input type="checkbox" id="loop"> Loop</label>
+      </div>
+      <div class="chips">
+        <label class="slider">Speed <input type="range" id="speed" min="25" max="150" step="5" value="100"> <output id="speedOut">100%</output></label>
+        <label class="slider">Zoom <input type="range" id="zoom" min="60" max="200" step="10" value="100"> <output id="zoomOut">100%</output></label>
+      </div>
+      <details class="tools">
+        <summary>Practice tools</summary>
+        <div class="chips">
+          <label class="check"><input type="checkbox" id="sectionOn"> Loop only bars</label>
+          <label class="field">from <select id="secFrom"></select></label>
+          <label class="field">to <select id="secTo"></select></label>
+        </div>
+        <div class="chips">
+          <label class="check"><input type="checkbox" id="trainer"> Speed trainer</label>
+          <label class="field">start <input type="number" id="trStart" min="25" max="150" step="5" value="60">%</label>
+          <label class="field">faster by <input type="number" id="trStep" min="1" max="25" step="1" value="5">% each loop, up to 100%</label>
+        </div>
+        <p class="tip">Speed trainer needs Loop switched on. It starts slow and gets a bit faster every time the loop repeats.</p>
+      </details>
+    </div>
+  </section>
+
+  <footer class="foot">
+    Tab display and playback by <a href="https://alphatab.net" target="_blank" rel="noopener">alphaTab</a> (MPL-2.0).
+    Everything stays on this device; nothing is uploaded.
+  </footer>
+
+  <!-- ============ DIALOGS ============ -->
+
+  <dialog id="libDlg" class="sheet">
+    <h2>My tabs</h2>
+    <p class="tip">Stored only in this browser on this device. Use “Back up all” now and then.</p>
+    <ul id="libList" class="list"></ul>
+    <div class="chips">
+      <button class="btn primary" id="newTab" type="button">+ New tab</button>
+      <button class="btn" id="libOpen" type="button">Open file…</button>
+      <button class="btn" id="backupAll" type="button">Back up all</button>
+      <button class="btn" id="libClose" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="saveDlg" class="sheet">
+    <h2>Save a copy</h2>
+    <p class="tip">Choose one or more. Files go to your Downloads folder.</p>
+    <label class="check"><input type="checkbox" id="fmtGp" checked> Guitar Pro (.gp) – opens in Guitar Pro and many other apps</label>
+    <label class="check"><input type="checkbox" id="fmtPdf"> PDF – opens the print window, pick “Save as PDF”</label>
+    <label class="check"><input type="checkbox" id="fmtMid"> MIDI (.mid) – the sound only</label>
+    <label class="check"><input type="checkbox" id="fmtTex"> Text (.alphatex) – plain text, easy to keep</label>
+    <div class="chips">
+      <button class="btn primary" id="saveGo" type="button">Save</button>
+      <button class="btn" id="shareGo" type="button" hidden>Share…</button>
+      <button class="btn" id="saveClose" type="button">Cancel</button>
+    </div>
+  </dialog>
+
+  <dialog id="songDlg" class="sheet">
+    <h2>Song details</h2>
+    <label class="field wide">Title <input type="text" id="fTitle" maxlength="80"></label>
+    <label class="field wide">Artist <input type="text" id="fArtist" maxlength="80"></label>
+    <label class="field">Tempo (beats per minute) <input type="number" id="fTempo" min="20" max="300"></label>
+    <label class="field">Time signature <select id="fTs"></select></label>
+    <label class="field wide">Tuning <select id="fTuning"></select></label>
+    <p class="tip">Changing the time signature re-flows the notes into new bars.</p>
+    <div class="chips">
+      <button class="btn primary" id="songOk" type="button">Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="copyDlg" class="sheet">
+    <h2>Edit a copy?</h2>
+    <p>This file will be copied into the editor as a new tab. Your original stays as it is.</p>
+    <ul id="copyLost" class="list plain"></ul>
+    <div class="chips">
+      <button class="btn primary" id="copyGo" type="button">Make an editable copy</button>
+      <button class="btn" id="copyNo" type="button">Cancel</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDlg" class="sheet">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmText"></p>
+    <div class="chips">
+      <button class="btn danger" id="confirmYes" type="button">Yes</button>
+      <button class="btn" id="confirmNo" type="button">No</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDlg" class="sheet">
+    <h2>Help</h2>
+    <h3>Making a tab</h3>
+    <ol>
+      <li>Tap <b>Edit</b>. Tap a spot on the tab to pick a beat (it gets a coloured box).</li>
+      <li>Pick a <b>string</b> and a <b>note length</b>, then tap the fret number on the pad.</li>
+      <li>Tap <b>Next ›</b> to move on. Notes on different strings in the same beat make a chord.</li>
+      <li>Tap <b>Play</b> to hear it. Your work is saved on this device as you go.</li>
+    </ol>
+    <h3>Techniques</h3>
+    <dl id="techGuide"></dl>
+    <p class="tip">Keyboard on a computer: number keys type frets, arrow keys move, Backspace deletes, Space plays, Ctrl+Z undoes.</p>
+    <div class="chips"><button class="btn primary" id="helpClose" type="button">Close</button></div>
+  </dialog>
+
+  <!-- Settings: a bottom sheet that does NOT block the screen, so changes show live -->
+  <dialog id="setDlg" class="sheet sheet-live" aria-label="Settings">
+    <div class="sheet-head">
+      <h2>Settings</h2>
+      <button class="btn" id="setClose" type="button">Done</button>
+    </div>
+    <div class="seg tabs" role="tablist">
+      <button type="button" data-tab="colours" aria-pressed="true">Colours</button>
+      <button type="button" data-tab="fonts" aria-pressed="false">Fonts</button>
+      <button type="button" data-tab="buttons" aria-pressed="false">Buttons</button>
+    </div>
+
+    <div class="tabpane" data-pane="colours">
+      <div class="seg" role="group" aria-label="Light or dark">
+        <button type="button" data-theme="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+        <button type="button" data-theme="auto" aria-pressed="true">Match device</button>
+      </div>
+      <p class="tip" id="colourFor"></p>
+      <div class="swatches" id="swatches"></div>
+      <div id="contrastWarn" class="warn" hidden></div>
+    </div>
+
+    <div class="tabpane" data-pane="fonts" hidden>
+      <div class="label">Font</div>
+      <div class="seg" id="fontSeg"></div>
+      <div class="label">Text size</div>
+      <div class="seg" id="textSeg"></div>
+      <div class="label">Fret numbers in the tab</div>
+      <div class="seg" id="fretSeg"></div>
+      <label class="check"><input type="checkbox" id="fretBold"> Bold fret numbers</label>
+      <div class="label">Tab size</div>
+      <div class="seg" id="tabSeg"></div>
+    </div>
+
+    <div class="tabpane" data-pane="buttons" hidden>
+      <div class="label">Button size</div>
+      <div class="seg" id="sizeSeg"></div>
+      <div class="label">Button style</div>
+      <div class="seg" id="styleSeg"></div>
+      <div class="label">Corners</div>
+      <div class="seg" id="cornerSeg"></div>
+      <div class="label">Number pad position</div>
+      <div class="seg" id="padSeg"></div>
+    </div>
+
+    <div class="chips">
+      <button class="btn danger" id="resetAll" type="button">Reset all settings</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
