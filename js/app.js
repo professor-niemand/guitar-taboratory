@@ -570,11 +570,18 @@ $("backupAll").addEventListener("click", async () => {
 // ---------- Song details ----------
 $("songBtn").addEventListener("click", openSongDialog);
 $("songTitle").addEventListener("click", () => { if (song) openSongDialog(); else setStatus("This is an opened file. Tap “Edit a copy” to change its details."); });
-for (const [n, d] of M.TS_CHOICES) { const o = document.createElement("option"); o.value = n + "/" + d; o.textContent = n + "/" + d; $("fTs").append(o); }
+// The usual time signatures, plus the song's own one if it is not among them (e.g. 11/8 from an opened file).
+function fillTimeSignatures(own) {
+  const list = M.TS_CHOICES.slice();
+  if (M.validTimeSignature(own) && !list.some((c) => c[0] === own[0] && c[1] === own[1])) list.push(own);
+  $("fTs").innerHTML = "";
+  for (const [n, d] of list) { const o = document.createElement("option"); o.value = n + "/" + d; o.textContent = n + "/" + d; $("fTs").append(o); }
+}
 for (const k of Object.keys(M.TUNINGS)) { const o = document.createElement("option"); o.value = k; o.textContent = M.TUNINGS[k].name; $("fTuning").append(o); }
 function openSongDialog() {
   if (!song) return;
   $("fTitle").value = song.title; $("fArtist").value = song.artist || ""; $("fTempo").value = song.tempo;
+  fillTimeSignatures(song.ts);
   $("fTs").value = song.ts[0] + "/" + song.ts[1]; $("fTuning").value = song.tuning;
   $("songDlg").showModal();
 }
@@ -586,7 +593,7 @@ $("songOk").addEventListener("click", () => {
   closeDlg($("songDlg"));
   edit((s) => {
     s.title = title; s.artist = $("fArtist").value.trim(); s.tempo = tempo; s.tuning = tuning;
-    if (ts[0] !== s.ts[0] || ts[1] !== s.ts[1]) M.changeTimeSignature(s, ts);
+    if (M.validTimeSignature(ts) && (ts[0] !== s.ts[0] || ts[1] !== s.ts[1])) M.changeTimeSignature(s, ts);
   });
   buildStringRow(); refreshEditUi();
 });

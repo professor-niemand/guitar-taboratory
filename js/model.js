@@ -41,7 +41,11 @@ export function stringLabels(tuningKey) {
 }
 
 // ---------- Time maths ----------
-export const TS_CHOICES = [[4, 4], [3, 4], [2, 4], [6, 8], [5, 4], [12, 8]];
+export const TS_CHOICES = [[4, 4], [3, 4], [2, 4], [6, 8], [5, 4], [12, 8], [7, 8], [9, 8], [6, 4], [7, 4]];
+// A usable time signature: two whole numbers above zero, the second one 1, 2, 4, 8, 16...
+export function validTimeSignature(ts) {
+  return Array.isArray(ts) && ts.length === 2 && ts.every((n) => Number.isInteger(n) && n > 0) && (ts[1] & (ts[1] - 1)) === 0;
+}
 export const LENGTHS = [1, 2, 4, 8, 16, 32];
 
 export function beatTicks(b) { const t = 128 / b.d; return b.dot ? t * 1.5 : t; }
@@ -237,6 +241,7 @@ export function deleteBeat(song, pos) {
 
 // Change time signature: every bar is rebuilt so notes keep their order, spilling into new bars if needed.
 export function changeTimeSignature(song, ts) {
+  if (!validTimeSignature(ts)) return;   // blank or damaged choice: leave the song alone
   const beats = [];
   for (const bar of song.bars) for (const b of bar.beats) beats.push(b);
   song.ts = ts;
