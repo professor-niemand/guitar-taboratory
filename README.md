@@ -1,4 +1,4 @@
-# Guitar Tab
+# Guitar Taboratory
 
 A free, open-source guitar tab app that runs in the browser. Make tabs, play them back, practise
 with slow-down and loops, and save them as Guitar Pro, PDF, MIDI or text. Nothing is uploaded;
@@ -9,8 +9,8 @@ everything stays on the device. It can be installed as an app and works offline.
 It needs a tiny local web server (browsers block some features on plain files).
 
 1. Open a terminal in this folder.
-2. `python3 -m http.server 8080` (starts a simple web server on port 8080)
-3. Open http://localhost:8080
+2. `python3 -m http.server 8081 --bind 127.0.0.1` (starts a simple web server on port 8081, reachable from this computer only)
+3. Open http://localhost:8081
 4. Stop it with Ctrl+C.
 
 ## Put it online (GitHub Pages)
@@ -43,4 +43,4 @@ a version stamp). Without it, installed copies keep showing the old version.
   Please keep it. See https://alphatab.net/docs/attribution
 - Bravura music font: SIL OFL. SONiVOX sound bank: Apache 2.0.
 - UI fonts: Atkinson Hyperlegible, Nunito, Archivo Black, JetBrains Mono, all SIL OFL (`vendor/fonts/`).
-- The licence for this app's own code is still to be chosen.
+- The code of this app: GPL version 3 only (see `LICENSE`). Copyright 2026 professor-niemand.
