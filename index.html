@@ -159,6 +159,7 @@
     <h2>My tabs</h2>
     <p class="tip">Stored only in this browser on this device. Use “Back up all” now and then.</p>
     <ul id="libList" class="list"></ul>
+    <p class="tip" id="backupInfo"></p>
     <div class="chips">
       <button class="btn primary" id="newTab" type="button">+ New tab</button>
       <button class="btn" id="libOpen" type="button">Open file…</button>
@@ -228,6 +229,16 @@
     <div class="chips">
       <button class="btn danger" id="confirmYes" type="button">Yes</button>
       <button class="btn" id="confirmNo" type="button">No</button>
+    </div>
+  </dialog>
+
+  <!-- Asked during a restore when tabs on this device are newer than the backup's. -->
+  <dialog id="restoreDlg" class="sheet">
+    <h2>Newer tabs on this device</h2>
+    <p id="restoreText"></p>
+    <div class="chips">
+      <button class="btn primary" id="restoreKeep" type="button">Keep newer tabs</button>
+      <button class="btn" id="restoreReplace" type="button">Replace with backup</button>
     </div>
   </dialog>
 

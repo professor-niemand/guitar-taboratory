@@ -114,6 +114,8 @@ body {
   min-height: 1.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
+.status.long { overflow: visible; white-space: normal; }   /* error and restore messages */
+
 /* ---------- Buttons ----------
    Every clickable control shares one shape so the size and corner settings apply once. */
 

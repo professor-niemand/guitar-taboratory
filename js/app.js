@@ -23,8 +23,9 @@ const $ = (id) => document.getElementById(id);
 // The scrolling box the music sits in. alphaTab needs it so it can follow the cursor.
 const scrollBox = $("scroll");
 
-// Put one line of feedback under the top bar.
-const setStatus = (t) => { $("status").textContent = t; };
+// Put one line of feedback under the top bar. `long` lets an important message wrap onto
+// more lines instead of being cut off on a phone.
+const setStatus = (t, long) => { $("status").textContent = t; $("status").classList.toggle("long", !!long); };
 
 // Wait a number of milliseconds. Used to space out downloads so browsers do not drop any.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -176,8 +177,10 @@ api.scoreLoaded.on((score) => {
   // An opened file carries its own title. We take it the first time we open that file, but
   // never again afterwards, so a name the user typed is not quietly overwritten.
   if (adoptTitle && rec && rec.kind === "file" && score.title && score.title.trim()) {
-    rec.title = score.title.trim();
-    S.putTab(rec).catch(() => {});   // a failed save here is not worth bothering the user about
+    if (rec.title !== score.title.trim()) {
+      rec.title = score.title.trim();
+      S.writeTabs([rec]).catch(() => {});   // keeps the tab's date; a failure here does not matter
+    }
   }
   adoptTitle = false;
 
@@ -291,6 +294,7 @@ function placeSelection() {
 
 // Save a snapshot before a change. Text is used because it is a cheap deep copy.
 function pushUndo() {
+  askToKeepStorage();                              // the user has now made something worth keeping
   undoStack.push(JSON.stringify(song));
   if (undoStack.length > 100) undoStack.shift();   // keep memory sane on long sessions
   redoStack.length = 0;                            // a fresh change ends the old redo trail
@@ -339,24 +343,48 @@ function updateUndoButtons() {
   $("redoBtn").disabled = !song || !redoStack.length;
 }
 
+// ---------- Asking the browser to keep the library ----------
+// Without this a browser may clear stored tabs when the device runs low on space. It is
+// asked for only after the user does something, because Firefox shows a question.
+let askedToKeep = false;
+
+async function askToKeepStorage() {
+  if (askedToKeep) return;
+  askedToKeep = true;
+  try {
+    const st = navigator.storage;
+    if (!st || !st.persist) return;
+    if (st.persisted && await st.persisted()) return;
+    await st.persist();
+  } catch (e) {
+    // Unsupported or refused: the app works the same either way.
+  }
+}
+
 // ---------- Autosave ----------
 let saveTimer = null;
+let unsaved = false;    // true while there are changes not yet written to the library
 
 // Save a moment from now, restarting the clock on every change, so a burst of typing
 // results in one write rather than dozens.
 function scheduleSave() {
   clearTimeout(saveTimer);
+  unsaved = true;
   saveTimer = setTimeout(flushSave, 500);
 }
 
 // Save right now. Called before leaving the page and before anything that reads the library.
 function flushSave() {
   clearTimeout(saveTimer); saveTimer = null;
+  // Only write real changes. Writing an untouched tab would give it today's date, and a
+  // restore would then think it was newer than the backup.
+  if (!unsaved) return;
+  unsaved = false;
   if (!rec || !song) return;
   if (rec.id === "temp") return;   // storage is unavailable; the warning was shown at startup
   rec.song = song;
   rec.title = song.title;   // the library name follows the song's own title
-  S.putTab(rec).catch((e) => setStatus("Could not save automatically: " + e.message));
+  return S.putTab(rec).catch((e) => { unsaved = true; setStatus("Could not save automatically: " + e.message); });
 }
 
 // pagehide fires when the tab is closed or the user navigates away; visibilitychange fires
@@ -712,16 +740,92 @@ async function loadRecord(r) {
                               : "Opened “" + r.title + "” (view and play only).");
 }
 
+// Throws if alphaTab cannot read the file, with a message fit to show the user.
+function checkReadable(name, bytes) {
+  const unreadable = "It may be damaged, or a kind of file this app cannot read.";
+  let text = null;
+  if (TEXT_EXT.test(name)) {
+    text = new TextDecoder().decode(bytes);
+    if (M.looksLikeTextTab(text)) {
+      throw new Error("Text tabs from websites are not supported yet. Try a Guitar Pro file.");
+    }
+    if (!text.trim()) throw new Error("The file is empty.");
+  }
+  try {
+    if (text === null) {
+      alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(bytes), api.settings);
+    } else {
+      const importer = new alphaTab.importer.AlphaTexImporter();
+      importer.initFromString(text, api.settings);
+      importer.readScore();
+    }
+  } catch (e) {
+    console.error(e);
+    throw new Error(unreadable);
+  }
+}
+
+// Restore a backup file. The whole file is checked before anything is written.
+let restoring = false;
+
+async function restore(file) {
+  if (restoring) return;
+  restoring = true;
+  try {
+    const records = S.readBackup(await file.text());
+    await flushSave();                 // a waiting change counts when deciding what is newer
+    const plan = await S.planRestore(records);
+    let write = plan.write, kept = 0;
+    if (plan.newer.size && !await askReplaceNewer(plan.newer.size)) {
+      write = write.filter((r) => !plan.newer.has(r.id));
+      kept = plan.newer.size;
+    }
+
+    // If the open tab is about to be replaced, let go of it first, so that autosave cannot
+    // write the old version over the restored one.
+    const open = rec && write.some((r) => r.id === rec.id) ? rec : null;
+    const oldSong = song;
+    if (open) { await flushSave(); clearTimeout(saveTimer); saveTimer = null; unsaved = false; rec = null; song = null; }
+    try {
+      await S.writeTabs(write);
+    } catch (e) {
+      if (open) { rec = open; song = oldSong; }   // nothing was written: carry on as before
+      throw e;
+    }
+    if (open) await loadRecord(await S.getTab(open.id));
+
+    setStatus("Restored " + write.length + " tab" + (write.length === 1 ? "" : "s") + " from the backup." +
+              (kept ? " Kept " + kept + " newer tab" + (kept === 1 ? "" : "s") + " on this device." : ""), true);
+  } finally {
+    restoring = false;
+  }
+}
+
+// One question for the whole restore. Resolves to true only for "Replace with backup";
+// closing the question any other way keeps the newer tabs.
+function askReplaceNewer(count) {
+  const dlg = $("restoreDlg");
+  $("restoreText").textContent = (count === 1 ? "1 tab on this device is" : count + " tabs on this device are") +
+    " newer than in the backup.";
+  dlg.returnValue = "";
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "replace"), { once: true });
+    dlg.showModal();
+  });
+}
+$("restoreKeep").addEventListener("click", () => $("restoreDlg").close("keep"));
+$("restoreReplace").addEventListener("click", () => $("restoreDlg").close("replace"));
+
 // Handle a file the user picked or dropped.
 async function openFile(file) {
   const name = file.name;
+  closeDlg($("libDlg"));               // otherwise My tabs would stay over the opened tab
   setStatus("Opening " + name + "…");
   try {
     // A .json file is one of our own backups, not a tab.
     if (/\.json$/i.test(name)) {
-      const n = await S.restoreBackup(await file.text());
-      setStatus("Restored " + n + " tab" + (n === 1 ? "" : "s") + " from the backup.");
-      if ($("libDlg").open) await refreshLibrary();
+      await restore(file);
+      askToKeepStorage();
       return;
     }
     // Keep the original bytes exactly as they came, so nothing is lost in translation.
@@ -732,11 +836,13 @@ async function openFile(file) {
       name,
       bytes: await file.arrayBuffer(),
     };
+    checkReadable(name, r.bytes);      // before saving, so a bad file never reaches the library
     await S.putTab(r);
+    askToKeepStorage();
     await loadRecord(r);
   } catch (err) {
     console.error(err);
-    setStatus("Could not open " + name + ". " + (err && err.message ? err.message : ""));
+    setStatus("Could not open " + name + ". " + (err && err.message ? err.message : ""), true);
   }
 }
 
@@ -761,6 +867,7 @@ document.addEventListener("drop", (e) => {
 async function newTab() {
   const r = { id: S.newId(), kind: "song", title: "My new tab", song: M.newSong("My new tab") };
   await S.putTab(r);
+  askToKeepStorage();
   await loadRecord(r);
   closeDlg($("libDlg"));
   setMode("edit");
@@ -797,6 +904,7 @@ $("copyGo").addEventListener("click", async () => {
   copy.title = (copy.title || "Imported tab") + " (copy)";
   const r = { id: S.newId(), kind: "song", title: copy.title, song: copy };
   await S.putTab(r);
+  askToKeepStorage();
   closeDlg($("copyDlg"));
   await loadRecord(r);
   setMode("edit");
@@ -850,6 +958,7 @@ async function applyRename(name) {
     if (api.score) { api.score.title = name; api.render(); }
     showTitle(name);
     await S.putTab(rec);
+    askToKeepStorage();
   }
   return true;
 }
@@ -902,6 +1011,7 @@ $("confirmNo").addEventListener("click", () => closeDlg($("confirmDlg")));
 //  The library
 // =====================================================================================
 async function refreshLibrary() {
+  showLastBackup();
   const list = $("libList");
   list.innerHTML = "";
 
@@ -958,6 +1068,7 @@ async function refreshLibrary() {
       copy.title = (t.title || "Untitled") + " (copy)";
       if (copy.song) copy.song.title = copy.title;
       await S.putTab(copy);
+      askToKeepStorage();
       refreshLibrary();
     });
 
@@ -993,6 +1104,12 @@ async function refreshLibrary() {
   }
 }
 
+// The quiet reminder line in My tabs.
+function showLastBackup() {
+  const when = S.lastBackup();
+  $("backupInfo").textContent = when ? "Last backup: " + new Date(when).toLocaleDateString() : "No backup yet";
+}
+
 $("libBtn").addEventListener("click", async () => { flushSave(); await refreshLibrary(); $("libDlg").showModal(); });
 $("libClose").addEventListener("click", () => closeDlg($("libDlg")));
 $("newTab").addEventListener("click", newTab);
@@ -1004,6 +1121,8 @@ $("backupAll").addEventListener("click", async () => {
     const text = await S.makeBackup();
     downloadBlob(new Blob([text], { type: "application/json" }),
                  "Guitar Tab backup " + new Date().toISOString().slice(0, 10) + ".json");
+    S.setLastBackup(Date.now());
+    showLastBackup();
     setStatus("Backup saved to your Downloads folder. To restore it, use Open file… and pick that file.");
   } catch (e) {
     setStatus("Could not make a backup: " + e.message);

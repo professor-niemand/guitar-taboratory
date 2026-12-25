@@ -113,24 +113,69 @@ export async function makeBackup() {
   });
 }
 
-// Read a backup back in. Records with an id already in the library replace it, so
-// restoring the same backup twice does not create duplicates.
-// Returns how many tabs were restored.
-export async function restoreBackup(text) {
-  const data = JSON.parse(text);
+// Is this a record the app can safely store and open again?
+function goodRecord(t) {
+  const isObj = (o) => !!o && typeof o === "object" && !Array.isArray(o);
+  if (!isObj(t) || typeof t.id !== "string" || !t.id) return false;
+  if (t.updated !== undefined && !Number.isFinite(t.updated)) return false;
+  if (t.title !== undefined && typeof t.title !== "string") return false;
+  if (t.kind === "file") return typeof t.bytes === "string";
+  const s = t.song;
+  return t.kind === "song" && isObj(s) && typeof s.tuning === "string" &&
+    Array.isArray(s.ts) && s.ts.length === 2 && s.ts.every((n) => n > 0) &&
+    Array.isArray(s.bars) && s.bars.length > 0 &&
+    s.bars.every((bar) => isObj(bar) && Array.isArray(bar.beats) && bar.beats.length > 0 &&
+      bar.beats.every((b) => isObj(b) && b.d > 0 && Array.isArray(b.notes) &&
+        b.notes.every((n) => isObj(n) && Number.isFinite(n.s) && Number.isFinite(n.f))));
+}
+
+// Check a whole backup file and turn it into library records. Nothing is written here:
+// if anything at all is wrong this throws, and the library is left as it was.
+export function readBackup(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error("The backup file is damaged. Nothing was changed."); }
   if (!data || data.tabappBackup !== 1 || !Array.isArray(data.tabs)) {
-    throw new Error("Not a backup file from this app.");
+    throw new Error("Not a backup file from this app. Nothing was changed.");
   }
-  let n = 0;
-  for (const t of data.tabs) {
-    if (!t || !t.id || !t.kind) continue;       // skip anything damaged rather than fail the lot
+  return data.tabs.map((t) => {
+    if (!goodRecord(t)) throw new Error("The backup file is damaged. Nothing was changed.");
     const rec = Object.assign({}, t);
-    if (rec.kind === "file") rec.bytes = fromB64(rec.bytes);
-    const originalDate = rec.updated;           // putTab stamps "now", which would lose the real date
-    await putTab(rec);
-    rec.updated = originalDate;
-    await run("readwrite", (s) => s.put(rec));  // write it again with the date it really had
-    n++;
-  }
-  return n;
+    if (rec.updated === undefined) rec.updated = Date.now();
+    if (rec.kind === "file") {
+      try { rec.bytes = fromB64(rec.bytes); }
+      catch (e) { throw new Error("The backup file is damaged. Nothing was changed."); }
+    }
+    return rec;
+  });
+}
+
+// A record's contents as text, ignoring its date and the order of its fields.
+function contents(rec) {
+  const r = Object.assign({}, rec, { updated: undefined });
+  if (r.kind === "file") r.bytes = toB64(r.bytes);
+  return JSON.stringify(r, (k, v) => v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]])) : v);
+}
+
+// Compare a backup with the library. `write` is what restoring would change, and `newer`
+// holds the ids of those where the copy on this device is the more recent one.
+export async function planRestore(records) {
+  const here = new Map((await allTabs()).map((t) => [t.id, t]));
+  const write = records.filter((r) => !here.has(r.id) || contents(here.get(r.id)) !== contents(r));
+  const newer = new Set(write.filter((r) => here.has(r.id) && here.get(r.id).updated > r.updated).map((r) => r.id));
+  return { write, newer };
+}
+
+// Store records with the dates they already have, all in one go: either every one is
+// written or none is.
+export function writeTabs(records) {
+  return run("readwrite", (s) => { for (const r of records) s.put(r); });
+}
+
+// ---------- When "Back up all" was last used ----------
+export function lastBackup() {
+  try { return Number(localStorage.getItem("tabapp.lastBackup")) || 0; } catch (e) { return 0; }
+}
+export function setLastBackup(time) {
+  try { localStorage.setItem("tabapp.lastBackup", String(time)); } catch (e) { /* storage unavailable */ }
 }

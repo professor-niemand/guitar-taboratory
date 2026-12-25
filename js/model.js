@@ -429,6 +429,20 @@ export function lengthProblems(song) {
   return bad;
 }
 
+// Is this an ordinary text tab, the kind websites show, with a row of dashes per string?
+// alphaTab cannot read those. Four such rows together are enough to say so. Comments are
+// removed first, so a row of dashes in a real alphaTex file does not count.
+export function looksLikeTextTab(text) {
+  let rows = 0;
+  for (const line of String(text).replace(/\/\*[\s\S]*?\*\//g, "").split(/\r\n|\r|\n/)) {
+    const m = /^\s*(?:[A-Ga-g][#b]?)?\s*[|:\]]*([-–—0-9hpbrtsvxXPM\/\\~^=().*<>|]{8,})/.exec(line);
+    const isRow = !!m && !line.trim().startsWith("//") && (m[1].match(/[-–—]/g) || []).length >= 4;
+    rows = isRow ? rows + 1 : 0;
+    if (rows >= 4) return true;
+  }
+  return false;
+}
+
 // =====================================================================================
 //  Bringing an opened file into the editor
 //
