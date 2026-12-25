@@ -1,6 +1,6 @@
 // Service worker: keeps a copy of the whole app on this device so it opens offline.
 // VERSION changes whenever the files change, which makes browsers fetch the new copy.
-const VERSION = "17c7444a048e";
+const VERSION = "39a865af2fbd";
 const CACHE = "guitar-tab-" + VERSION;
 const FILES = [
  "./",
@@ -42,7 +42,7 @@ const FILES = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
