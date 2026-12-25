@@ -45,6 +45,7 @@
   --fs: 16px;             /* base text size */
   --ctl: 46px;            /* height of every button and text box */
   --radius: 10px;         /* corner rounding */
+  --box-radius: min(var(--radius), 14px);   /* boxes stop here, so "Round" cannot turn them into ovals */
 }
 
 /* Make width and height include padding and borders: much easier to reason about. */
@@ -204,7 +205,7 @@ html[data-btnstyle] .top .btn.primary {
 select, input[type=number], input[type=text] {
   min-height: var(--ctl); padding: 0 10px;
   background: var(--paper); color: var(--on-paper);
-  border: 2px solid var(--border); border-radius: var(--radius);
+  border: 2px solid var(--border); border-radius: var(--box-radius);
 }
 input[type=number] { width: 5em; }
 input[type=text] { width: 100%; }
@@ -309,7 +310,7 @@ body[data-mode="play"] #editPanel, body[data-mode="edit"] #playPanel { display: 
 dialog.sheet {
   background: var(--paper); color: var(--on-paper);
   --on-bg: var(--on-paper);   /* see-through buttons in here sit on the paper, not the page background */
-  border: 2px solid var(--border); border-radius: calc(var(--radius) + 4px);
+  border: 2px solid var(--border); border-radius: min(calc(var(--radius) + 4px), 18px);
   width: min(94vw, 580px); max-height: 88dvh; padding: 14px 16px;
   font-family: var(--font);
 }
@@ -325,6 +326,7 @@ dialog.sheet-live {
   width: 100%; max-width: none; max-height: 46dvh; overflow: auto;
   border-radius: 14px 14px 0 0; border-width: 2px 0 0;
   box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
+  z-index: 10;                /* stay above the fixed keys and the selection box */
 }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tabs { margin: 6px 0; }
@@ -348,7 +350,7 @@ dd { margin: 0; color: var(--sub); }
 
 /* ---------- Settings: colour swatches and the warning ---------- */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 8px 0; }
-.swatch { display: flex; align-items: center; gap: 8px; min-height: var(--ctl); border: 2px solid var(--border); border-radius: var(--radius); padding: 4px 8px; background: var(--paper); }
+.swatch { display: flex; align-items: center; gap: 8px; min-height: var(--ctl); border: 2px solid var(--border); border-radius: var(--box-radius); padding: 4px 8px; background: var(--paper); }
 .swatch input[type=color] { width: 38px; height: 38px; padding: 0; border: 0; background: none; cursor: pointer; }
 .swatch span { font-size: 0.9rem; }
 .warn { border-left: 5px solid #b3261e; background: color-mix(in srgb, #b3261e 12%, var(--paper)); padding: 8px 10px; margin: 8px 0; border-radius: 6px; }
@@ -436,6 +438,55 @@ html[data-btnstyle="outline"] .warn .btn { background: var(--paper); }
   /* Outline keys are see-through, so give the fixed row a background to hide what scrolls under it. */
   html[data-btnstyle="outline"] body[data-mode="edit"] .pad button[data-k=prev], html[data-btnstyle="outline"] body[data-mode="edit"] .pad button[data-k=next],
   html[data-btnstyle="outline"] body[data-mode="edit"] .pad button[data-k=back], html[data-btnstyle="outline"] body[data-mode="edit"] .pad button[data-k=rest] { background: var(--bg); }
+}
+
+/* ---------- Editing on a phone held upright ----------
+   Width and height are both tight: the top bar is held to two rows, the tab keeps at least
+   150px, and the number pad comes first with Back, Next, delete and Rest fixed above it. */
+@media screen and (orientation: portrait) and (max-width: 599px) {
+  /* The tab row has a minimum; the tools take what is left and scroll. */
+  body[data-mode="edit"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(151px, 1fr) minmax(0, auto) auto;
+  }
+
+  /* Two rows, never more. Buttons here stop growing at Normal size and their writing
+     is limited by the screen width; narrow screens squeeze the symbol buttons. */
+  body[data-mode="edit"] .top { padding: 4px 6px; padding-top: max(4px, env(safe-area-inset-top)); }
+  body[data-mode="edit"] .top .row, body[data-mode="edit"] .top .seg { flex-wrap: nowrap; gap: 4px; }
+  body[data-mode="edit"] .top .row { margin: 2px 0; }
+  body[data-mode="edit"] .top .seg { flex: none; }
+  body[data-mode="edit"] .top button { min-height: min(var(--ctl), 46px); padding: 0 8px; font-size: min(1rem, 4.4vw); white-space: nowrap; }
+  body[data-mode="edit"] .top .btn.icon { flex: 0 1 auto; width: min(var(--ctl), 46px); min-width: 0; padding: 0; font-size: min(1.2rem, 5.3vw); }
+  body[data-mode="edit"] .top .title { min-width: 2.5em; font-size: min(1.15rem, 5vw); }
+
+  /* The keys join the other tools in one wrapping list (display: contents), so the fixed
+     row stays put however far down the tools are scrolled. */
+  body[data-mode="edit"] .panel { padding-top: 0; }
+  body[data-mode="edit"] .edit { display: flex; flex-wrap: wrap; align-content: flex-start; padding-top: 4px; }
+  body[data-mode="edit"] .pad { display: contents; }
+  body[data-mode="edit"] .edit-top { order: 1; flex: 0 0 100%; min-width: 0; }
+  body[data-mode="edit"] .edit-more { order: 2; flex: 0 0 100%; min-width: 0; }
+  body[data-mode="edit"] .pad button { flex: 0 0 calc(25% - 4.6px); min-width: 0; }   /* four keys and three 6px gaps */
+  body[data-mode="edit"] .pad button[data-k=prev] { order: -4; }
+  body[data-mode="edit"] .pad button[data-k=next] { order: -3; }
+  body[data-mode="edit"] .pad button[data-k=back] { order: -2; }
+  body[data-mode="edit"] .pad button[data-k=rest] { order: -1; }
+  /* The shadow fills the gaps so scrolling tools do not show through the fixed row. */
+  body[data-mode="edit"] .pad button:is([data-k=prev], [data-k=next], [data-k=back], [data-k=rest]) {
+    position: sticky; top: 0; z-index: 1; box-shadow: 0 0 0 3px var(--bg);
+  }
+  html[data-btnstyle="outline"] body[data-mode="edit"] .pad button:is([data-k=prev], [data-k=next], [data-k=back], [data-k=rest]) { background: var(--bg); }
+  /* Word keys: smaller writing on narrow screens so large text still fits. */
+  body[data-mode="edit"] .pad button:is([data-k=prev], [data-k=next], [data-k=rest], [data-k=power], [data-k=plus]) { font-size: min(0.9rem, 4.4vw); }
+
+  /* Left and Right: the keys under the fixed row move towards that thumb. */
+  body[data-mode="edit"]:is([data-pad="left"], [data-pad="right"]) .pad button:not([data-k=prev], [data-k=next], [data-k=back], [data-k=rest]) { flex-basis: calc(20.5% - 4.6px); }
+  body[data-mode="edit"][data-pad="right"] .edit { justify-content: flex-end; }
+
+  /* Note lengths: one row that scrolls sideways. */
+  body[data-mode="edit"] #lengthRow { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  body[data-mode="edit"] #lengthRow button { flex: none; }
 }
 
 /* ---------- Printing and saving as PDF ----------
