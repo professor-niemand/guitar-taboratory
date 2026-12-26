@@ -1,4 +1,6 @@
-# Guitar Taboratory
+# Taboratory
+
+**Try it:** https://professor-niemand.github.io/taboratory/
 
 A free, open-source guitar tab app that runs in the browser. Make tabs, play them back,
 practise with slow-down and loops, and save them as Guitar Pro, PDF, MIDI or text.

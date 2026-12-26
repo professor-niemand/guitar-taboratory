@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- The colour the phone paints around the app when installed. Updated live by the app. -->
   <meta name="theme-color" content="#2B3079">
-  <title>Guitar Tab</title>
+  <title>Taboratory</title>
   <!-- manifest + icons are what let the browser offer "Install app" / "Add to Home screen". -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -22,10 +22,12 @@
   <!-- ============================= TOP BAR ============================= -->
   <header class="top">
     <div class="row">
+      <!-- The logo. Only shown here where there is room; phones have it in My tabs and Help. -->
+      <span class="brand"><img src="icons/logo.svg" alt="" width="32" height="32">Taboratory</span>
       <button class="btn" id="libBtn" type="button">☰ My tabs</button>
       <!-- The title is also the rename button, hence the pencil. -->
       <button class="title" id="songTitle" type="button" title="Tap to rename this tab">
-        <span id="songTitleText">Guitar Tab</span><span class="pen" aria-hidden="true">✎</span>
+        <span id="songTitleText">Taboratory</span><span class="pen" aria-hidden="true">✎</span>
       </button>
       <button class="btn" id="saveBtn" type="button">Save…</button>
       <button class="btn icon" id="settingsBtn" type="button" aria-label="Settings" title="Settings">⚙</button>
@@ -77,6 +79,14 @@
     <div class="score-wrap">
       <div id="score"></div>     <!-- alphaTab draws the music in here -->
       <div id="sel" hidden></div><!-- the box showing the selected beat in Edit mode -->
+    </div>
+    <!-- Printed under the last line of the tab, never shown on screen. Settings can turn it off. -->
+    <div class="print-brand">
+      <svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true">
+        <path d="M38 12H62M43 12V38L20 80Q16 90 27 90H73Q84 90 80 80L57 38V12" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="43" cy="70" r="7"/><circle cx="60" cy="75" r="7"/>
+      </svg>
+      <span>Made with Taboratory<br>professor-niemand.github.io/taboratory</span>
     </div>
   </main>
 
@@ -181,7 +191,7 @@
 
   <!-- The library of saved tabs. -->
   <dialog id="libDlg" class="sheet">
-    <h2>My tabs</h2>
+    <div class="sheet-head"><h2>My tabs</h2><span class="brand"><img src="icons/logo.svg" alt="" width="32" height="32">Taboratory</span></div>
     <p class="tip">Stored only in this browser on this device. Use “Back up all” now and then.</p>
     <ul id="libList" class="list"></ul>
     <p class="tip" id="backupInfo"></p>
@@ -328,6 +338,11 @@
     <h3>Naming and saving</h3>
     <p>Tap the name at the top to rename a tab. That name is printed above the music and
        suggested as the file name when you tap Save.</p>
+    <h3>Printing and PDF</h3>
+    <p>Tap <b>Save…</b>, tick <b>PDF</b>, then <b>Save</b>. The print window opens: choose a printer
+       or “Save as PDF”.</p>
+    <p>A small line with the app's name and address is printed under the last line of the tab, so
+       others can find the app too. To leave it out, open <b>Settings</b>, then <b>Print</b>.</p>
     <h3>Opening files</h3>
     <p>Tap <b>My tabs</b>, then <b>Open file…</b>. The app opens:</p>
     <ul>
@@ -381,6 +396,10 @@
     <h3>Techniques</h3>
     <dl id="techGuide"></dl>
     <p class="tip">Keyboard on a computer: number keys type frets, arrow keys move, Backspace deletes, Space plays, Ctrl+Z undoes.</p>
+    <h3>About</h3>
+    <p><span class="brand"><img src="icons/logo.svg" alt="" width="32" height="32">Taboratory</span></p>
+    <p>A free, open-source app for guitarists. No account, no adverts. Share it with anyone:<br>
+       <a href="https://professor-niemand.github.io/taboratory/" target="_blank" rel="noopener">professor-niemand.github.io/taboratory</a></p>
     <div class="chips"><button class="btn primary" id="helpClose" type="button">Close</button></div>
   </dialog>
 
@@ -396,6 +415,7 @@
       <button type="button" data-tab="fonts" aria-pressed="false">Fonts</button>
       <button type="button" data-tab="buttons" aria-pressed="false">Buttons</button>
       <button type="button" data-tab="backup" aria-pressed="false">Backup</button>
+      <button type="button" data-tab="print" aria-pressed="false">Print</button>
     </div>
 
     <div class="tabpane" data-pane="colours">
@@ -445,6 +465,12 @@
          ask you as you close it, so it reminds you while you work.</p>
       <p class="tip">Does your browser wipe its data when it closes? Then it wipes your tabs and this
          choice too, and the choice goes back to Every 30 minutes. More in Help (?).</p>
+    </div>
+
+    <div class="tabpane" data-pane="print" hidden>
+      <label class="check"><input type="checkbox" id="printBrand"> “Made with Taboratory” on printed tabs</label>
+      <p class="tip">A small line under the last line of the tab, with the app's name and web address,
+         so others can find it. It is on paper and in PDFs only.</p>
     </div>
 
     <div class="chips">

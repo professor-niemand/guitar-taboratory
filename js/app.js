@@ -849,7 +849,7 @@ function currentTitle() {
 // Put a name in the top bar and in the browser tab.
 function showTitle(name) {
   $("songTitleText").textContent = name;
-  document.title = name + " - Guitar Tab";
+  document.title = name + " - Taboratory";
 }
 
 // Open a library record: either one of our editable songs, or a file kept as it arrived.
@@ -1342,7 +1342,7 @@ async function saveBackup() {
                   " " + two(now.getHours()) + "-" + two(now.getMinutes());
     const made = Date.now();
     const text = await S.makeBackup();
-    downloadBlob(new Blob([text], { type: "application/json" }), "Guitar Tab backup " + stamp + ".json");
+    downloadBlob(new Blob([text], { type: "application/json" }), "Taboratory backup " + stamp + ".json");
     madeAt = made;
     updateSaveBar();
   } catch (e) {
@@ -1527,6 +1527,7 @@ async function preparePrint() {
   document.body.classList.add("printing");
   api.stop();                                       // no cursor in a printout
   api.settings.fillFromJson(alphaTabJson(true));    // true = printing: plain black on white
+  api.settings.core.enableLazyLoading = false;      // draw every line, not only those on screen
   api.updateSettings();
 
   // Wait for the redraw to finish, but never for ever: if the event does not arrive within
@@ -1545,6 +1546,7 @@ function finishPrint() {
   if (!printing) return;          // only undo what we actually did
   printing = false;
   document.body.classList.remove("printing");
+  api.settings.core.enableLazyLoading = true;       // back to drawing lines as they scroll into view
   applyAlphaTabSettings(false);   // back to the user's colours and zoom
   placeSelection();
 }
@@ -1866,6 +1868,7 @@ function buildSettings() {
   showEntry();           // Reset puts the number pad back
   revealNeck();          // turning the neck round moves everything on it
   $("fretBold").checked = settings.fretBold;
+  $("printBrand").checked = settings.printBrand;
   buildSeg("remindSeg", A.REMIND, "remind", (v) => v[0], null);
   updateSaveBar();       // the choice may have just changed
   for (const b of document.querySelectorAll("[data-theme]")) {
@@ -1956,8 +1959,9 @@ for (const b of document.querySelectorAll("[data-theme]")) {
   b.addEventListener("click", () => { settings.mode = b.dataset.theme; changed("colour"); });
 }
 $("fretBold").addEventListener("change", (e) => { settings.fretBold = e.target.checked; changed("tab"); });
+$("printBrand").addEventListener("change", (e) => { settings.printBrand = e.target.checked; changed(null); });
 
-// The three tabs inside the Settings sheet.
+// The tabs inside the Settings sheet.
 for (const b of document.querySelectorAll("[data-tab]")) {
   b.addEventListener("click", () => {
     for (const x of document.querySelectorAll("[data-tab]")) x.setAttribute("aria-pressed", String(x === b));

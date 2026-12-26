@@ -71,6 +71,7 @@ export function defaults() {
     entry: "pad",                       // which of ENTRY
     hand: "right",                      // which of HANDS
     remind: "half",                     // which of REMIND
+    printBrand: true,                   // print "Made with Taboratory" under the tab
   };
 }
 
@@ -105,6 +106,7 @@ export function loadSettings() {
   if (!PAD_POS[s.pad]) s.pad = "bottom";
   if (!["auto", "light", "dark"].includes(s.mode)) s.mode = "auto";
   s.fretBold = !!s.fretBold;                                   // force a true/false value
+  s.printBrand = !!s.printBrand;
   if (!Object.hasOwn(REMIND, s.remind)) s.remind = "half";
   if (!Object.hasOwn(ENTRY, s.entry)) s.entry = "pad";
   if (!Object.hasOwn(HANDS, s.hand)) s.hand = "right";
@@ -258,6 +260,7 @@ export function applyToPage(s) {
   document.body.dataset.pad = s.pad;             // body[data-pad="left"]
   document.body.dataset.entry = s.entry;         // body[data-entry="frets"]
   document.body.dataset.hand = s.hand;           // body[data-hand="left"]
+  root.dataset.printBrand = s.printBrand ? "on" : "off";   // html[data-print-brand="off"]
 
   // The colour the phone paints around the app when it is installed.
   const tc = document.querySelector('meta[name="theme-color"]');

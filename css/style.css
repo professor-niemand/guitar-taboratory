@@ -106,6 +106,13 @@ body {
 .title #songTitleText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title .pen { flex: none; opacity: 0.8; font-weight: 400; }   /* the small pencil, never clipped */
 
+/* The logo with the app's name. In the top bar it needs a roomy window. */
+.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+.sheet a { color: inherit; overflow-wrap: anywhere; }   /* readable in every colour; long addresses may wrap */
+.brand img { flex: none; width: 32px; height: 32px; }
+.top .brand { display: none; margin-right: 6px; }
+@media (min-width: 1100px) and (min-height: 641px) { .top .brand { display: inline-flex; } }
+
 /* The status line: one row of feedback under the top bar. It never wraps, so the layout
    below it cannot jump around as messages change length. */
 .stat { grid-area: stat; min-width: 0; }
@@ -655,6 +662,20 @@ body.printing .top, body.printing .stat, body.printing .tutorial, body.printing 
 body.printing .foot, body.printing #sel, body.printing dialog { display: none !important; }
 body.printing #scroll { overflow: visible; border: 0; background: #fff; }
 body.printing #score { width: 760px; margin: 0 auto; }   /* a page-like width, centred */
+/* alphaTab pins each line of the tab at a fixed height. Let them follow each other instead,
+   so a page can end between two lines and never through the middle of one. */
+body.printing #score .at-surface { height: auto !important; }
+body.printing #score .at-surface > div { position: relative !important; top: auto !important; break-inside: avoid; }
+
+/* The name and address under the last line of the tab, unless switched off in Settings. */
+.print-brand { display: none; }
+body.printing .print-brand { display: flex; }
+.print-brand {
+  justify-content: center; align-items: center; gap: 8px; margin-top: 10px;
+  font: 12px/1.3 "Atkinson Hyperlegible", system-ui, sans-serif; color: #000;
+  break-inside: avoid; break-before: avoid;
+}
+html[data-print-brand="off"] .print-brand { display: none !important; }
 body.printing .at-cursor-bar, body.printing .at-cursor-beat, body.printing .at-selection { display: none; }
 
 @media print {
@@ -662,6 +683,7 @@ body.printing .at-cursor-bar, body.printing .at-cursor-beat, body.printing .at-s
   body { display: block; height: auto; background: #fff; }
   .top, .stat, .panel, .foot, #sel, dialog { display: none !important; }
   #scroll { overflow: visible; border: 0; background: #fff; }
+  .print-brand { display: flex; }
 }
 
 /* ---------- Respect "reduce motion" ----------

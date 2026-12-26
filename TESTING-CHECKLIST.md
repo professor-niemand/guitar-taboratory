@@ -1,4 +1,4 @@
-# Guitar Tab – testing checklist
+# Taboratory – testing checklist
 
 Tick each box. If something does not behave as written, note the number and what you saw.
 
@@ -90,7 +90,9 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Change tuning to Drop D, play a note on string 6. → *The string label changes to D and it sounds lower.*
 - [ ] Change time signature to 3/4. → *Bars are re-flowed to three beats.*
 - [ ] Save… → tick Guitar Pro → Save. → *A .gp file lands in Downloads. Does it open in Guitar Pro (or another app you have)?*
-- [ ] Save… → tick PDF → Save. → *The print window opens. Choose Save as PDF. The PDF should be black on white, even if you use dark mode.*
+- [ ] Save… → tick PDF → Save. → *The print window opens. Choose Save as PDF. The PDF should be black on white, even if you use dark mode. Under the last line: the flask, "Made with Taboratory" and the web address.*
+- [ ] Save a long tab (two pages or more) as PDF. → *Every bar is there, and no line is cut by a page break.*
+- [ ] Settings, Print: untick “Made with Taboratory”, then save a PDF. → *The name and address are gone.*
 - [ ] Save… → MIDI and Text. → *Both files download. The .mid file plays in a music player.*
 - [ ] On Android: Save… → Share…. → *The share sheet offers the file (if it does not, tell me).*
 
