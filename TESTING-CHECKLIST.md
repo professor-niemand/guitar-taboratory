@@ -20,11 +20,14 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Tick Speed trainer (start 60, faster by 5) with Loop on, and let it repeat a few times. → *The speed number climbs a little on every repeat, up to 100%.*
 - [ ] Move the Zoom slider. → *The tab gets bigger and smaller.*
 - [ ] Tap a bar while stopped, then play. → *Playback starts from where you tapped.*
+- [ ] Under Sound, try all seven guitars. → *Each sounds different. The tab still has your choice after a reload.*
+- [ ] Change Sound while it plays. → *It carries on from the same place with the new sound.*
 
 ## 2. Opening files
 
 - [ ] Tap My tabs, then Open file…, and pick a real Guitar Pro file (.gp, .gp5 …). → *It appears and plays. Tell me if anything looks or sounds wrong.*
 - [ ] Drag a file onto the page (computer only). → *It opens.*
+- [ ] With a file open, choose another Sound, then As in the file. → *The sound changes and comes back. No copy is made.*
 - [ ] Tap Edit while a file is open. → *A box says it will make an editable copy and lists what is not copied.*
 - [ ] Tap Make an editable copy. → *A new tab “… (copy)” opens in Edit mode. The original is still in My tabs.*
 

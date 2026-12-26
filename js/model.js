@@ -6,6 +6,7 @@
 //
 //      song
 //        .title .artist .tempo .ts .tuning
+//        .sound             a key of SOUNDS; missing means steel
 //        .bars[]            one per bar of music
 //          .beats[]         one per moment in time within the bar
 //            .d             note length: 1 whole, 2 half, 4 quarter, 8, 16, 32
@@ -41,6 +42,25 @@ export const TUNINGS = {
   openG:    { name: "Open G (D G D G B D)",   midi: [62, 59, 55, 50, 43, 38] },
   openD:    { name: "Open D (D A D F# A D)",  midi: [62, 57, 54, 50, 45, 38] },
 };
+
+// ---------- Guitar sounds ----------
+// The guitars in the bundled sound file. `program` is their General MIDI number, the same
+// numbering Guitar Pro and MIDI files use.
+export const SOUNDS = {
+  nylon:      { name: "Nylon",          program: 24 },
+  steel:      { name: "Steel",          program: 25 },
+  jazz:       { name: "Jazz",           program: 26 },
+  clean:      { name: "Clean electric", program: 27 },
+  muted:      { name: "Muted electric", program: 28 },
+  overdrive:  { name: "Overdrive",      program: 29 },
+  distortion: { name: "Distortion",     program: 30 },
+};
+
+// Is this one of our sounds? Backups can hold anything, so nothing is taken on trust.
+export function isSound(key) { return typeof key === "string" && Object.hasOwn(SOUNDS, key); }
+
+// The sound of one of our own songs. Songs from before sounds existed have none: steel.
+export function songSound(song) { return isSound(song.sound) ? song.sound : "steel"; }
 
 // The twelve notes, in the spelling alphaTex expects.
 const NOTE_NAMES = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
@@ -255,6 +275,7 @@ export function toAlphaTex(song) {
     "\\tempo " + Math.max(20, Math.min(300, Math.round(song.tempo || 100))),
     "\\tuning (" + t.midi.map(midiToName).join(" ") + ")",
     "\\ts (" + song.ts[0] + " " + song.ts[1] + ")",
+    "\\instrument " + SOUNDS[songSound(song)].program,
   ].filter(Boolean);                       // drop the empty strings for missing fields
 
   const bars = song.bars.map((bar) => bar.beats.map(beatTex).join(" ")).join(" |\n");
@@ -514,6 +535,9 @@ export function fromScore(alphaTab, score) {
     tuning: tuningKey,
     bars: [],
   };
+  // Keep the guitar sound if it is one of ours; anything else plays as steel.
+  const sound = Object.keys(SOUNDS).find((k) => SOUNDS[k].program === track.playbackInfo.program);
+  if (sound && sound !== "steel") song.sound = sound;
   if (!TS_CHOICES.some((c) => c[0] === ts[0] && c[1] === ts[1])) {
     lost.push("The time signature " + ts[0] + "/" + ts[1] + " is not in the list but was kept.");
   }

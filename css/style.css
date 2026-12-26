@@ -266,6 +266,10 @@ body[data-mode="play"] #sel { display: none; }   /* no selection box while pract
 }
 /* Only one set of tools is on screen at a time, chosen by the mode on <body>. */
 body[data-mode="play"] #editPanel, body[data-mode="edit"] #playPanel { display: none; }
+/* On an upright phone the practice tools scroll sooner, so the tab stays readable. */
+@media (max-width: 559px) and (orientation: portrait) {
+  body[data-mode="play"] .panel { max-height: 40dvh; }
+}
 
 .group { margin: 4px 0 8px; }
 .label { font-size: 0.8rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.04em; margin: 4px 0; }

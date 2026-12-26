@@ -200,6 +200,11 @@ api.scoreLoaded.on((score) => {
     api.render();   // draw again with the new heading (this does not fire scoreLoaded again)
   }
 
+  // This runs before alphaTab prepares the playback, so a file starts with the chosen sound.
+  noteFileSound();
+  if (!song && rec && M.isSound(rec.sound)) setProgram(M.SOUNDS[rec.sound].program);
+  showSound();
+
   showTitle(want || "Untitled tab");       // the top bar
   fillSections(score.masterBars.length);   // the "loop only bars" dropdowns
 });
@@ -1448,6 +1453,94 @@ $("zoom").addEventListener("input", (e) => {
   $("zoomOut").textContent = e.target.value + "%";
   clearTimeout(zoomTimer);
   zoomTimer = setTimeout(() => applyAlphaTabSettings(false), 150);
+});
+
+// ---------- Guitar sound ----------
+// Our own songs keep their sound in the song. For an opened file it is kept beside the file,
+// and applied only to the copy of the music in memory: the file's bytes never change.
+let fileSound = null;      // what the part on screen said before we touched it
+
+for (const k of ["", ...Object.keys(M.SOUNDS)]) {
+  const o = document.createElement("option");
+  o.value = k; o.textContent = k ? M.SOUNDS[k].name : "As in the file";
+  $("sound").append(o);
+}
+
+// The part on screen, which is the only one whose sound we change.
+function shownTrack() { return api.score ? api.tracks[0] || api.score.tracks[0] : null; }
+
+// Every place in a part where the music itself switches to another instrument.
+function instrumentChanges(track) {
+  const T = alphaTab.model.AutomationType, out = [];
+  for (const staff of track.staves) for (const bar of staff.bars) for (const voice of bar.voices)
+    for (const beat of voice.beats) for (const a of beat.automations)
+      if (a.type === T.Instrument || a.type === T.Bank) out.push(a);
+  return out;
+}
+
+// Remember a part's own sounds, so that "As in the file" can put them back.
+function noteFileSound() {
+  const track = shownTrack();
+  fileSound = track && {
+    track,
+    program: track.playbackInfo.program,
+    bank: track.playbackInfo.bank,
+    changes: instrumentChanges(track).map((a) => [a, a.value]),
+  };
+}
+
+// Play the part on screen with one instrument throughout, or with its own when given null.
+function setProgram(program) {
+  if (!fileSound) return;
+  const { track, changes } = fileSound, own = program === null;
+  track.playbackInfo.program = own ? fileSound.program : program;
+  track.playbackInfo.bank = own ? fileSound.bank : 0;
+  for (const [a, value] of changes) {
+    a.value = own ? value : a.type === alphaTab.model.AutomationType.Bank ? 0 : program;
+  }
+}
+
+// Make the dropdown match the open tab. Drums have no guitar sound to choose.
+function showSound() {
+  const track = shownTrack();
+  $("soundRow").hidden = !track || track.isPercussion || track.staves.some((s) => s.isPercussion);
+  $("sound").options[0].hidden = $("sound").options[0].disabled = !!song;
+  $("sound").value = song ? M.songSound(song) : rec && M.isSound(rec.sound) ? rec.sound : "";
+}
+
+// Give the player the changed music, carrying on from the same place.
+let resumeAt = null;
+function reloadSound() {
+  resumeAt = { tick: api.tickPosition, playing: api.playerState === alphaTab.synth.PlayerState.Playing };
+  api.loadMidiForScore();
+}
+api.midiLoaded.on(() => {
+  if (!resumeAt) return;
+  const { tick, playing } = resumeAt;
+  resumeAt = null;
+  api.tickPosition = tick;
+  if (playing) api.play();
+});
+
+$("sound").addEventListener("change", async (e) => {
+  const key = e.target.value;
+  flushShow();                       // a waiting redraw would replace the music we are about to change
+  if (song) {
+    pushUndo();
+    if (key === "steel") delete song.sound; else song.sound = key;
+    updateUndoButtons();
+    scheduleSave();
+    setProgram(M.SOUNDS[key].program);
+  } else if (rec) {
+    if (key) rec.sound = key; else delete rec.sound;
+    setProgram(key ? M.SOUNDS[key].program : null);
+  }
+  reloadSound();
+  setStatus("Sound: " + e.target.selectedOptions[0].textContent + ".");
+  if (!song && rec) {
+    try { await S.putTab(rec); askToKeepStorage(); }
+    catch (err) { setStatus("Could not save the sound: " + err.message); }
+  }
 });
 
 $("metronome").addEventListener("change", (e) => { api.metronomeVolume = e.target.checked ? 1 : 0; });

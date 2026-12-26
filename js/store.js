@@ -7,11 +7,12 @@
 //
 //  A record is one of two shapes:
 //    { kind: "song", id, title, updated, song }                 made with the editor
-//    { kind: "file", id, title, updated, name, bytes, renamed } a file the user opened
+//    { kind: "file", id, title, updated, name, bytes, renamed, sound } a file the user opened
 //
 //  `bytes` is the file exactly as it arrived, so nothing is lost by storing it.
 //  `renamed` means the user has given it their own name, which must not be overwritten
 //  by the title stored inside the file.
+//  `sound` is the guitar sound chosen for a file; without it the file's own sounds play.
 // =====================================================================================
 
 const DB_NAME = "tabapp";    // the database, one per site

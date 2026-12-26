@@ -134,6 +134,8 @@
         <label class="check"><input type="checkbox" id="loop"> Loop</label>
       </div>
       <div class="chips">
+        <!-- The choices are filled in by the app. -->
+        <label class="field" id="soundRow">Sound <select id="sound"></select></label>
         <!-- <output> shows the slider's value as text next to it. -->
         <label class="slider">Speed <input type="range" id="speed" min="25" max="150" step="5" value="100"> <output id="speedOut">100%</output></label>
         <label class="slider">Zoom <input type="range" id="zoom" min="60" max="200" step="10" value="100"> <output id="zoomOut">100%</output></label>
@@ -275,6 +277,12 @@
     </ul>
     <p>Your device's own file window may not name all of these. If a file looks greyed out or is
        missing, choose “All files” there, if it has that choice.</p>
+    <h3>Guitar sound</h3>
+    <p>In <b>Practice</b>, use <b>Sound</b> to choose the guitar you hear. Each tab remembers its own
+       sound, and Guitar Pro and MIDI files you save use it too.</p>
+    <p>This also works for files you have opened, without making a copy. Your file is not changed,
+       and <b>As in the file</b> brings its own sound back. If the file has several parts, only the
+       one on screen changes. Drums have no Sound choice.</p>
     <h3>The sample</h3>
     <p><b>Sample riff</b> uses every technique once or more, so you can see and hear each one.
        You can change it or delete it. If you delete it, make a new backup: it then stays away
