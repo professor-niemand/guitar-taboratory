@@ -58,16 +58,32 @@ export function newId() {
 // bring up the backup reminder.
 export function putTab(rec, quiet) {
   const when = rec.updated = Date.now();
-  if (!quiet) delete rec.sample;      // once changed, the sample counts as the user's own tab
+  if (!quiet && rec.sample) rec.sample = "edited";   // now the user's own work, so it is backed up
   return run("readwrite", (s) => s.put(rec)).then((r) => { if (!quiet) noteChange(when); return r; });
 }
 
 export function getTab(id) { return run("readonly", (s) => s.get(id)); }
-export function deleteTab(id) { return run("readwrite", (s) => s.delete(id)); }
+// `quiet` as above. A tab the user deletes counts as a change: until the next backup, the
+// last one would bring it back.
+export function deleteTab(id, quiet) {
+  const when = Date.now();
+  return run("readwrite", (s) => s.delete(id)).then((r) => { if (!quiet) noteChange(when); return r; });
+}
 
 // Every record, most recently changed first.
 export function allTabs() {
   return run("readonly", (s) => s.getAll()).then((r) => (r || []).sort((a, b) => b.updated - a.updated));
+}
+
+// ---------- Has the user deleted the sample? ----------
+// Also written into backups, so the sample stays away after the browser's data was wiped.
+let sampleGone = false;
+export function isSampleGone() {
+  try { return sampleGone || localStorage.getItem("tabapp.noSample") === "1"; } catch (e) { return sampleGone; }
+}
+export function setSampleGone() {
+  sampleGone = true;
+  try { localStorage.setItem("tabapp.noSample", "1"); } catch (e) { /* storage unavailable */ }
 }
 
 // ---------- Which tab was open last ----------
@@ -109,10 +125,11 @@ function fromB64(b64) {
 // Everything in the library as one block of JSON text. An untouched sample is left out: the
 // app makes a new one in an empty library, so restoring it would add another each time.
 export async function makeBackup() {
-  const tabs = (await allTabs()).filter((t) => !t.sample);
+  const tabs = (await allTabs()).filter((t) => t.sample !== true);
   return JSON.stringify({
     tabappBackup: 1,                       // lets restore recognise its own format
     made: new Date().toISOString(),
+    noSample: isSampleGone(),
     tabs: tabs.map((t) => t.kind === "file" ? Object.assign({}, t, { bytes: toB64(t.bytes) }) : t),
   });
 }
@@ -141,7 +158,7 @@ export function readBackup(text) {
   if (!data || data.tabappBackup !== 1 || !Array.isArray(data.tabs)) {
     throw new Error("Not a backup file from this app. Nothing was changed.");
   }
-  return data.tabs.map((t) => {
+  const records = data.tabs.map((t) => {
     if (!goodRecord(t)) throw new Error("The backup file is damaged. Nothing was changed.");
     const rec = Object.assign({}, t);
     if (rec.updated === undefined) rec.updated = Date.now();
@@ -151,6 +168,8 @@ export function readBackup(text) {
     }
     return rec;
   });
+  // Older backups do not say whether the sample was deleted, so nothing is assumed there.
+  return { records, noSample: data.noSample === true };
 }
 
 // A record's contents as text, ignoring its date and the order of its fields.

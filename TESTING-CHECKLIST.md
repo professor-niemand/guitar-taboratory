@@ -88,6 +88,7 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Tap Back up all. → *A .json file with the date and time in its name downloads, and a bar asks if it is in Downloads.*
 - [ ] Tap No, then open My tabs. → *The last backup date has not changed.* Back up again and tap Yes. → *It shows today.*
 - [ ] Change a tab. → *Within the chosen time, no reminder. After it, "Not saved to a file yet" shows.*
+- [ ] Delete Sample riff, back up, then open that backup in a private window. → *Sample riff disappears and your tabs are there.*
 - [ ] Settings, Backup: choose Never. → *No reminder shows, whatever you change.*
 - [ ] Delete a tab, then Open file… and pick the .json backup. → *The status says tabs were restored and the deleted tab is back.*
 

@@ -772,7 +772,7 @@ async function restore(file) {
   if (restoring) return;
   restoring = true;
   try {
-    const records = S.readBackup(await file.text());
+    const { records, noSample } = S.readBackup(await file.text());
     await flushSave();                 // a waiting change counts when deciding what is newer
     const plan = await S.planRestore(records);
     let write = plan.write, kept = 0;
@@ -792,13 +792,46 @@ async function restore(file) {
       if (open) { rec = open; song = oldSong; }   // nothing was written: carry on as before
       throw e;
     }
-    if (open) await loadRecord(await S.getTab(open.id));
+    if (noSample) S.setSampleGone();
+    const touched = await tidySample();
+    // Show the restored version of the open tab. If the open tab was a sample that has just
+    // been removed, open the most recent tab instead.
+    const id = open ? open.id : rec && touched.has(rec.id) ? rec.id : null;
+    if (id) {
+      rec = null; song = null;
+      const now = await S.getTab(id);
+      if (now) await loadRecord(now); else await startup(true);
+    }
 
     setStatus("Restored " + write.length + " tab" + (write.length === 1 ? "" : "s") + " from the backup." +
               (kept ? " Kept " + kept + " newer tab" + (kept === 1 ? "" : "s") + " on this device." : ""), true);
   } finally {
     restoring = false;
   }
+}
+
+// Keep at most one untouched sample, in its current version, and none if the user deleted it
+// or has an edited one. Tabs the user has changed are never touched. Returns the ids of the
+// records that were changed or removed.
+async function tidySample() {
+  const touched = new Set();
+  const all = await S.allTabs();
+  const untouched = all.filter(M.isUntouchedSample);
+  const wanted = !S.isSampleGone() && !all.some((t) => t.sample === "edited");
+  const keep = wanted ? untouched.find((t) => rec && t.id === rec.id) || untouched[0] : null;
+  for (const t of untouched) {
+    if (t === keep) continue;
+    await S.deleteTab(t.id, true);
+    touched.add(t.id);
+  }
+  if (keep) {
+    const latest = M.sampleSong();
+    if (keep.sample !== true || JSON.stringify(keep.song) !== JSON.stringify(latest)) {
+      await S.writeTabs([Object.assign({}, keep, { song: latest, sample: true })]);
+      touched.add(keep.id);
+    }
+  }
+  return touched;
 }
 
 // One question for the whole restore. Resolves to true only for "Replace with backup";
@@ -1065,6 +1098,7 @@ async function refreshLibrary() {
       const copy = M.clone(Object.assign({}, t, { bytes: undefined }));
       if (t.kind === "file") copy.bytes = t.bytes.slice(0);
       copy.id = S.newId();
+      delete copy.sample;             // a copy is the user's own tab
       copy.title = (t.title || "Untitled") + " (copy)";
       if (copy.song) copy.song.title = copy.title;
       await S.putTab(copy);
@@ -1092,6 +1126,7 @@ async function refreshLibrary() {
             setStatus("Could not delete the tab: " + e.message);
             return;
           }
+          if (t.sample || M.isUntouchedSample(t)) S.setSampleGone();
           if (wasOpen) await startup(true);   // the open tab just vanished: open another
           await refreshLibrary();
           $("libDlg").showModal();
@@ -1658,17 +1693,23 @@ if (window.matchMedia) {
 //  Starting up
 // =====================================================================================
 // Open the tab that was open last time; failing that the most recent one; failing that a
-// sample so the app is never a blank page. forceOther skips the remembered one, which is
+// sample or a blank tab, so there is always something open. forceOther skips the remembered one, which is
 // what we need after the open tab has been deleted.
 async function startup(forceOther) {
   let r = null;
   try {
+    if (!forceOther) await tidySample();
     const id = forceOther ? null : S.lastId();
     if (id) r = await S.getTab(id);
     if (!r) { const all = await S.allTabs(); r = all[0] || null; }
     if (!r) {
-      r = { id: S.newId(), kind: "song", title: "Sample riff", song: M.sampleSong(), sample: true };
-      await S.putTab(r, true);      // the sample is not the user's own work
+      // Nothing saved. The sample greets a first visit; once the user has emptied the library
+      // themselves they get a blank tab instead. Neither is the user's own work yet.
+      if (forceOther) S.setSampleGone();
+      r = S.isSampleGone()
+        ? { id: S.newId(), kind: "song", title: "My new tab", song: M.newSong("My new tab") }
+        : { id: S.newId(), kind: "song", title: "Sample riff", song: M.sampleSong(), sample: true };
+      await S.putTab(r, true);
     }
   } catch (e) {
     console.error(e);

@@ -156,22 +156,49 @@ export function newSong(title) {
   return song;
 }
 
-// The riff shown on a first visit, so the app is never an empty page. It uses several
-// techniques on purpose, as a small demonstration of what the editor can do.
+// The song shown on a first visit, so the app is never an empty page. It uses every
+// technique the editor offers, plus power chords, as an example of each.
 export function sampleSong() {
   const s = newSong("Sample riff");
-  // Two small helpers to keep the bars below readable.
-  const mk = (d, notes, extra) => Object.assign({ d, dot: false, rest: false, notes, bfx: [] }, extra || {});
+  // Two small helpers to keep the bars below readable. n is string, fret, techniques.
+  const mk = (d, notes, bfx) => ({ d, dot: false, rest: false, notes, bfx: bfx || [] });
   const n = (st, f, fx) => ({ s: st, f, fx: fx || [] });
+  const chug = () => mk(8, [n(6, 0, ["pm"])]);
+  const click = () => mk(8, [n(6, 0, ["x"]), n(5, 0, ["x"])]);
   s.bars = [
-    { beats: [mk(4, [n(5, 0, ["pm"])]), mk(4, [n(4, 2)]), mk(4, [n(3, 2)]), mk(4, [n(2, 3)])] },
-    { beats: [mk(4, [n(4, 2)]), mk(4, [n(3, 5, ["h"])]), mk(4, [n(3, 7)]), mk(4, [n(1, 0, ["v"])])] },
-    { beats: [mk(8, [n(6, 0, ["pm"])]), mk(8, [n(6, 0, ["pm"])]), mk(8, [n(6, 3)]), mk(8, [n(6, 0, ["pm"])]),
-              mk(8, [n(6, 0, ["pm"])]), mk(8, [n(6, 5)]), mk(8, [n(6, 0, ["pm"])]), mk(8, [n(6, 0, ["pm"])])] },
-    { beats: [mk(2, [n(6, 5), n(5, 7), n(4, 7)]), mk(2, [n(6, 3), n(5, 5), n(4, 5)])] },
+    // Palm mute
+    { beats: [chug(), chug(), mk(8, [n(6, 3)]), chug(), chug(), mk(8, [n(6, 5)]), chug(), chug()] },
+    // Power chords
+    { beats: [mk(2, [n(6, 3), n(5, 5), n(4, 5)]), mk(2, [n(6, 5), n(5, 7), n(4, 7)])] },
+    // Hammer-ons, a slide and vibrato
+    { beats: [mk(8, [n(5, 5, ["h"])]), mk(8, [n(5, 7)]), mk(8, [n(4, 5, ["h"])]), mk(8, [n(4, 7)]),
+              mk(4, [n(3, 7, ["sl"])]), mk(4, [n(3, 9, ["v"])])] },
+    // Dead notes
+    { beats: [click(), click(), mk(8, [n(6, 3)]), click(), click(), mk(8, [n(6, 5)]), mk(4, [n(6, 0)])] },
+    // Bends: a full step, then a half step
+    { beats: [mk(4, [n(3, 7, ["b4"])]), mk(4, [n(3, 8, ["b2"])]), mk(2, [n(2, 8, ["v"])])] },
+    // Tapping, with pull-offs
+    { beats: [mk(8, [n(2, 12, ["h"])], ["tt"]), mk(8, [n(2, 8, ["h"])]), mk(8, [n(2, 5)]),
+              mk(8, [n(2, 12, ["h"])], ["tt"]), mk(8, [n(2, 8, ["h"])]), mk(8, [n(2, 5)]), mk(4, [n(3, 9)])] },
+    // Tremolo picking, then harmonics
+    { beats: [mk(2, [n(1, 12)], ["tp"]), mk(4, [n(3, 12, ["nh"])]), mk(4, [n(2, 12, ["nh"])])] },
+    // Let ring, then a dive bomb
+    { beats: [mk(8, [n(6, 0, ["lr"])]), mk(8, [n(4, 2, ["lr"])]), mk(8, [n(3, 0, ["lr"])]), mk(8, [n(2, 0, ["lr"])]),
+              mk(2, [n(6, 0)], ["dive"])] },
   ];
   s.subtitle = "Press Play, or tap Edit to change it";
   return s;
+}
+
+// Is this library record the sample exactly as the app made it? Records from before
+// 26 December 2026 have no mark, so those are recognised by a checksum of the old sample.
+export function isUntouchedSample(rec) {
+  if (rec.kind !== "song") return false;
+  if (rec.sample) return rec.sample === true;
+  if (rec.title !== "Sample riff") return false;
+  let sum = 0x811c9dc5;
+  for (const c of JSON.stringify(rec.song)) sum = Math.imul(sum ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return sum === 3973992121;
 }
 
 // =====================================================================================
