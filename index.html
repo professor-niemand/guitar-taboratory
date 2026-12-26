@@ -57,6 +57,15 @@
       <button class="btn primary" id="saveBarYes" type="button"></button>
       <button class="btn" id="saveBarNo" type="button"></button>
     </div>
+    <!-- The tutorial's instructions, one step at a time. -->
+    <div class="tutorial" id="tutorial" role="region" aria-label="Tutorial" hidden>
+      <p aria-live="polite"><b id="tutorialStep"></b> <span id="tutorialText"></span></p>
+      <div class="tutorial-keys">
+        <button class="btn" id="tutorialBack" type="button">Back</button>
+        <button class="btn" id="tutorialSkip" type="button">Skip</button>
+        <button class="btn" id="tutorialExit" type="button">Exit</button>
+      </div>
+    </div>
   </div>
 
   <!-- The file picker lives here, hidden; buttons elsewhere click it. -->
@@ -263,6 +272,12 @@
   <!-- Help and the technique guide. The guide list is filled in by the app. -->
   <dialog id="helpDlg" class="sheet">
     <h2>Help</h2>
+    <h3>Tutorial</h3>
+    <p>Learn by doing: a few short steps on a practice tab. Your own tabs are not touched.</p>
+    <div class="chips">
+      <button class="btn primary" id="tutorialPad" type="button">Number pad tutorial</button>
+      <button class="btn primary" id="tutorialFrets" type="button">Fretboard tutorial</button>
+    </div>
     <h3>How a tab works</h3>
     <p>The six lines are the six strings. The top line is the thinnest string and the bottom line
        is the thickest. A number says which fret to press; 0 means play the string open, without

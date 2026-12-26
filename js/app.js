@@ -16,6 +16,7 @@ import * as alphaTab from "../vendor/alphatab/alphaTab.min.mjs";   // the music 
 import * as M from "./model.js";                                   // the tab data and its rules
 import * as A from "./appearance.js";                              // colours, fonts, sizes
 import * as S from "./store.js";                                   // saved tabs in this browser
+import { createTutorial } from "./tutorial.js";
 
 // Short helper: $("playBtn") is a lot less noise than document.getElementById("playBtn").
 const $ = (id) => document.getElementById(id);
@@ -309,7 +310,7 @@ function placeSelection() {
 
 // Save a snapshot before a change. Text is used because it is a cheap deep copy.
 function pushUndo() {
-  askToKeepStorage();                              // the user has now made something worth keeping
+  if (!rec.practice) askToKeepStorage();           // the user has now made something worth keeping
   undoStack.push(JSON.stringify(song));
   if (undoStack.length > 100) undoStack.shift();   // keep memory sane on long sessions
   redoStack.length = 0;                            // a fresh change ends the old redo trail
@@ -397,6 +398,7 @@ function flushSave() {
   unsaved = false;
   if (!rec || !song) return;
   if (rec.id === "temp") return;   // storage is unavailable; the warning was shown at startup
+  if (rec.practice) return;        // the tutorial's tab is never stored
   rec.song = song;
   rec.title = song.title;   // the library name follows the song's own title
   return S.putTab(rec).catch((e) => { unsaved = true; setStatus("Could not save automatically: " + e.message); });
@@ -615,6 +617,7 @@ function refreshEditUi() {
   // The +10 key shows what it is about to add.
   $("plusKey").textContent = plusTens ? "+" + plusTens : "+10";
   $("plusKey").classList.toggle("on", plusTens > 0);
+  tutorial.update();
 }
 
 // Note length buttons change the length used for the next note, and the selected note too
@@ -792,6 +795,7 @@ function setMode(m) {
   $("modePlay").setAttribute("aria-pressed", String(m === "play"));
   $("undoBtn").hidden = $("redoBtn").hidden = m !== "edit";   // undo only makes sense while editing
   if (m === "edit") { refreshEditUi(); revealNeck(); }
+  tutorial.update();
   // The panels have just changed size, so wait for the layout to settle before measuring.
   setTimeout(placeSelection, 50);
 }
@@ -851,8 +855,9 @@ function showTitle(name) {
 // Open a library record: either one of our editable songs, or a file kept as it arrived.
 async function loadRecord(r) {
   flushSave();                       // never lose unsaved changes to the previous tab
+  if (!r.practice && tutorial.running) { tutorial.stop(); leaveTutorialLook(); }   // another tab was opened
   rec = r;
-  S.setLastId(r.id);                 // remember it, so a reload reopens the same tab
+  if (!r.practice) S.setLastId(r.id);   // remember it, so a reload reopens the same tab
   undoStack.length = 0; redoStack.length = 0;   // undo history belongs to one tab
   cur = { bar: 0, beat: 0 };
 
@@ -1318,7 +1323,7 @@ function reminderAnswered() {
 function updateSaveBar() {
   const asking = madeAt > 0;
   const waitMs = remindWait();
-  const show = asking || (waitMs === 0 && S.notBackedUp());
+  const show = asking || (waitMs === 0 && !tutorial.running && S.notBackedUp());
   clearTimeout(remindTimer);
   if (waitMs > 0 && waitMs !== Infinity) remindTimer = setTimeout(updateSaveBar, waitMs + 50);
   $("saveBar").hidden = !show;
@@ -1747,6 +1752,66 @@ $("trainer").addEventListener("change", (e) => {
   if (!$("loop").checked) { $("loop").checked = true; api.isLooping = true; }
   setStatus("Speed trainer on: starts at " + $("speed").value + "% and gets faster every loop.");
 });
+
+// =====================================================================================
+//  The tutorial
+// =====================================================================================
+let before = null;   // what the user had open, to put back afterwards
+
+const tutorial = createTutorial(
+  () => ({
+    song, cur, curString, mode, entry: settings.entry,
+    playing: api.playerState === alphaTab.synth.PlayerState.Playing,
+  }),
+  endTutorial,
+);
+api.playerStateChanged.on(() => tutorial.update());
+
+async function startTutorial(kind) {
+  closeDlg($("helpDlg"));
+  api.stop();
+  await flushSave();
+  // Starting again from inside the tutorial must not forget the user's real tab.
+  if (!tutorial.running) before = { rec, mode, cur: { ...cur }, entry: settings.entry };
+  tutorial.stop();
+  settings.entry = "pad";          // not saved: the user's own choice comes back afterwards
+  A.applyToPage(settings);
+  showEntry();
+  curString = 5;
+  curLen = { d: 4, dot: false };
+  plusTens = 0;
+  lastDigit = { at: 0, key: "", fret: 0 };
+  await loadRecord({ id: "tutorial", practice: true, kind: "song", title: "Practice tab", song: M.newSong("Practice tab") });
+  setMode("edit");
+  tutorial.begin(kind);
+  updateSaveBar();
+  setStatus("Practice tab: your own tabs are not touched.");
+}
+
+// Put the number pad / fretboard choice back as it was.
+function leaveTutorialLook() {
+  settings.entry = before.entry;
+  A.saveSettings(settings);
+  A.applyToPage(settings);
+  showEntry();
+  setTimeout(updateSaveBar, 0);
+}
+
+async function endTutorial() {
+  api.stop();
+  leaveTutorialLook();
+  const back = before;
+  // A tab that exists only in memory (storage switched off) is handed straight back.
+  const r = back.rec.id === "temp" ? back.rec : await S.getTab(back.rec.id);
+  if (!r) { rec = null; song = null; await startup(false); return; }   // it was deleted meanwhile
+  await loadRecord(r);
+  cur = clampPos(back.cur);
+  if (back.mode === "edit" && song) setMode("edit");
+  else { setMode("play"); }
+  refreshEditUi();
+}
+$("tutorialPad").addEventListener("click", () => startTutorial("pad"));
+$("tutorialFrets").addEventListener("click", () => startTutorial("frets"));
 
 // =====================================================================================
 //  Help

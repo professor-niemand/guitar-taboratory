@@ -630,11 +630,28 @@ body[data-mode="edit"][data-entry="frets"][data-pad] .pad button:is([data-k=prev
   body[data-mode="edit"][data-entry="frets"][data-pad] .edit-top .label { margin: 0 0 2px; }
 } }
 
+/* ---------- The tutorial ---------- */
+.tutorial { border-top: 3px solid var(--hl); padding: 4px 8px 6px; background: var(--bg); }
+.tutorial p { margin: 0 0 4px; font-size: min(0.95rem, 17px); }
+.tutorial-keys { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.tutorial-keys .btn { min-height: 36px; padding: 0 14px; font-size: min(0.9rem, 16px); }
+/* The thing to tap next. */
+.tut-target { outline: 4px solid var(--hl) !important; outline-offset: 2px; animation: tut 1.2s ease-in-out infinite; }
+.neck .spot.tut-target { outline-offset: -5px; border-radius: 8px; }
+@keyframes tut { 50% { outline-color: var(--on-bg); } }
+/* On an upright phone the card needs room, so for the length of the tutorial the tab may be
+   shorter and the keys stop growing at Large size. */
+@media screen and (orientation: portrait) and (max-width: 599px) {
+  body[data-mode="edit"][data-tutorial] { grid-template-rows: auto auto minmax(100px, 1fr) minmax(0, auto) auto; }
+  body[data-mode="edit"][data-tutorial] .pad button[data-k] { min-height: min(calc(var(--ctl) + 4px), 56px); }
+  body[data-tutorial] .foot { display: none; }
+}
+
 /* ---------- Printing and saving as PDF ----------
    The .printing class is added by the app just before it opens the print window, so the
    same tidy-up applies whether the user prints from the app or from the browser menu. */
 body.printing { display: block; height: auto; background: #fff; }
-body.printing .top, body.printing .stat, body.printing .panel,
+body.printing .top, body.printing .stat, body.printing .tutorial, body.printing .panel,
 body.printing .foot, body.printing #sel, body.printing dialog { display: none !important; }
 body.printing #scroll { overflow: visible; border: 0; background: #fff; }
 body.printing #score { width: 760px; margin: 0 auto; }   /* a page-like width, centred */

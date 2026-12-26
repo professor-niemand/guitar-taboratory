@@ -56,6 +56,10 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Phone held sideways, Fretboard on. → *All six strings and the fret numbers are visible below Back and Next.*
 - [ ] Reload the page. → *Fretboard and Left-handed are remembered.*
 
+- [ ] Help, Number pad tutorial. → *A card with a step appears and one button is outlined. Each step moves on when you do it.*
+- [ ] Finish it (or tap Exit). → *Your own tab is back, and there is no practice tab in My tabs.*
+- [ ] Help, Fretboard tutorial. → *Same, on the neck. Afterwards the pad or fretboard choice is what it was before.*
+
 ## 4. Techniques (look and sound)
 
 - [ ] Type two notes on the same string, pick the first, tap Hammer / pull. → *A curve and an H appear. It sounds smooth.*
