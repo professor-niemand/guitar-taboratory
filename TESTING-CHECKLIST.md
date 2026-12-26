@@ -85,7 +85,10 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Tap Duplicate on one. → *A “(copy)” appears.*
 - [ ] Tap Delete on the copy. → *It asks first, then it is gone.*
 - [ ] Delete the tab that is currently open. → *It is gone, another tab opens, and it is still gone after a reload.*
-- [ ] Tap Back up all. → *A .json file downloads.*
+- [ ] Tap Back up all. → *A .json file with the date and time in its name downloads, and a bar asks if it is in Downloads.*
+- [ ] Tap No, then open My tabs. → *The last backup date has not changed.* Back up again and tap Yes. → *It shows today.*
+- [ ] Change a tab. → *Within the chosen time, no reminder. After it, "Not saved to a file yet" shows.*
+- [ ] Settings, Backup: choose Never. → *No reminder shows, whatever you change.*
 - [ ] Delete a tab, then Open file… and pick the .json backup. → *The status says tabs were restored and the deleted tab is back.*
 
 ## 8. Settings

@@ -1115,19 +1115,77 @@ $("libClose").addEventListener("click", () => closeDlg($("libDlg")));
 $("newTab").addEventListener("click", newTab);
 $("libOpen").addEventListener("click", pickFile);
 
-$("backupAll").addEventListener("click", async () => {
-  flushSave();
+$("backupAll").addEventListener("click", () => { closeDlg($("libDlg")); saveBackup(); });
+
+// ---------- The backup reminder ----------
+// A page cannot act when the browser is closing, and cannot see whether a download was
+// kept. So the reminder shows while the app is in use, and the date of the last backup is
+// recorded only once the user says the file is there.
+let answeredAt = S.remindedAt();    // when the reminder was last answered, also on an earlier visit
+let answeredNow = false;            // answered since the app was opened
+let madeAt = 0;                     // set while waiting for "is the file there?"
+let remindTimer = null;
+
+// Milliseconds until the reminder may show again; 0 means now.
+function remindWait() {
+  if (settings.remind === "never") return Infinity;
+  const minutes = A.REMIND[settings.remind][1];
+  if (minutes === null) return answeredNow ? Infinity : 0;
+  const passed = Date.now() - answeredAt;
+  return passed < 0 ? 0 : Math.max(0, minutes * 60000 - passed);   // below 0: the clock was changed
+}
+
+function reminderAnswered() {
+  answeredAt = Date.now();
+  answeredNow = true;
+  S.setRemindedAt(answeredAt);
+}
+
+function updateSaveBar() {
+  const asking = madeAt > 0;
+  const waitMs = remindWait();
+  const show = asking || (waitMs === 0 && S.notBackedUp());
+  clearTimeout(remindTimer);
+  if (waitMs > 0 && waitMs !== Infinity) remindTimer = setTimeout(updateSaveBar, waitMs + 50);
+  $("saveBar").hidden = !show;
+  if (!show) return;
+  $("saveBarText").textContent = asking ? "Is the backup in Downloads?" : "Not saved to a file yet.";
+  $("saveBarYes").textContent = asking ? "Yes" : "Save now";
+  $("saveBarNo").textContent = asking ? "No" : "Not now";
+}
+
+async function saveBackup() {
   try {
+    await flushSave();
+    const now = new Date();
+    const two = (n) => String(n).padStart(2, "0");
+    const stamp = now.getFullYear() + "-" + two(now.getMonth() + 1) + "-" + two(now.getDate()) +
+                  " " + two(now.getHours()) + "-" + two(now.getMinutes());
+    const made = Date.now();
     const text = await S.makeBackup();
-    downloadBlob(new Blob([text], { type: "application/json" }),
-                 "Guitar Tab backup " + new Date().toISOString().slice(0, 10) + ".json");
-    S.setLastBackup(Date.now());
-    showLastBackup();
-    setStatus("Backup saved to your Downloads folder. To restore it, use Open file… and pick that file.");
+    downloadBlob(new Blob([text], { type: "application/json" }), "Guitar Tab backup " + stamp + ".json");
+    madeAt = made;
+    updateSaveBar();
   } catch (e) {
-    setStatus("Could not make a backup: " + e.message);
+    setStatus("Could not make a backup: " + e.message, true);
   }
+}
+
+$("saveBarYes").addEventListener("click", () => {
+  if (!madeAt) { saveBackup(); return; }
+  S.setLastBackup(madeAt);
+  madeAt = 0;
+  reminderAnswered();      // the next reminder is counted from here
+  showLastBackup();
+  updateSaveBar();
+  setStatus("Backup done. To restore it, use My tabs, Open file… and pick that file.", true);
 });
+$("saveBarNo").addEventListener("click", () => {
+  if (madeAt) { madeAt = 0; setStatus("Not counted as backed up. You can try again."); }
+  else reminderAnswered();
+  updateSaveBar();
+});
+S.onChange(updateSaveBar);
 
 // =====================================================================================
 //  Song details
@@ -1466,6 +1524,8 @@ function buildSettings() {
   buildSeg("cornerSeg", A.CORNERS, "corners", (v) => v[0], null);
   buildSeg("padSeg", A.PAD_POS, "pad", (v) => v, null);
   $("fretBold").checked = settings.fretBold;
+  buildSeg("remindSeg", A.REMIND, "remind", (v) => v[0], null);
+  updateSaveBar();       // the choice may have just changed
   for (const b of document.querySelectorAll("[data-theme]")) {
     b.setAttribute("aria-pressed", String(settings.mode === b.dataset.theme));
   }
@@ -1607,8 +1667,8 @@ async function startup(forceOther) {
     if (id) r = await S.getTab(id);
     if (!r) { const all = await S.allTabs(); r = all[0] || null; }
     if (!r) {
-      r = { id: S.newId(), kind: "song", title: "Sample riff", song: M.sampleSong() };
-      await S.putTab(r);
+      r = { id: S.newId(), kind: "song", title: "Sample riff", song: M.sampleSong(), sample: true };
+      await S.putTab(r, true);      // the sample is not the user's own work
     }
   } catch (e) {
     console.error(e);
@@ -1624,6 +1684,7 @@ buildTechRow();
 setMode("play");
 setStatus("Loading…");
 await startup(false);
+updateSaveBar();     // changes from an earlier visit may still need a backup
 
 // Register the service worker, which keeps a copy of the app for offline use and makes it
 // installable. Browsers only allow this over https or on localhost, so check first and

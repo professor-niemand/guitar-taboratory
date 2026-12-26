@@ -48,6 +48,9 @@ export const BTN_STYLES = { filled: "Filled", outline: "Outline", soft: "Soft" }
 export const CORNERS    = { sharp: ["Sharp", "3px"], soft: ["Soft", "10px"], round: ["Round", "999px"] }; // corner rounding
 export const PAD_POS    = { left: "Left", bottom: "Bottom", right: "Right" };                            // where the number pad sits
 
+// How often to remind about backups: [label, minutes]. null = once each time the app is opened.
+export const REMIND = { never: ["Never", 0], visit: ["Once per visit", null], half: ["Every 30 minutes", 30], hour: ["Every hour", 60] };
+
 // The settings a brand-new install starts with. "Reset all settings" returns to exactly this.
 export function defaults() {
   return {
@@ -62,6 +65,7 @@ export function defaults() {
     btnStyle: "filled",                 // which of BTN_STYLES
     corners: "soft",                    // which of CORNERS
     pad: "bottom",                      // which of PAD_POS
+    remind: "half",                     // which of REMIND
   };
 }
 
@@ -96,6 +100,7 @@ export function loadSettings() {
   if (!PAD_POS[s.pad]) s.pad = "bottom";
   if (!["auto", "light", "dark"].includes(s.mode)) s.mode = "auto";
   s.fretBold = !!s.fretBold;                                   // force a true/false value
+  if (!Object.hasOwn(REMIND, s.remind)) s.remind = "half";
   return s;
 }
 

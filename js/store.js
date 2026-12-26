@@ -54,9 +54,12 @@ export function newId() {
 }
 
 // Save or replace a record, stamping it with the time so the list can be sorted.
-export function putTab(rec) {
-  rec.updated = Date.now();
-  return run("readwrite", (s) => s.put(rec));
+// `quiet` is for writes the user did not make (the first-visit sample), which should not
+// bring up the backup reminder.
+export function putTab(rec, quiet) {
+  const when = rec.updated = Date.now();
+  if (!quiet) delete rec.sample;      // once changed, the sample counts as the user's own tab
+  return run("readwrite", (s) => s.put(rec)).then((r) => { if (!quiet) noteChange(when); return r; });
 }
 
 export function getTab(id) { return run("readonly", (s) => s.get(id)); }
@@ -103,9 +106,10 @@ function fromB64(b64) {
   return out.buffer;
 }
 
-// Everything in the library as one block of JSON text.
+// Everything in the library as one block of JSON text. An untouched sample is left out: the
+// app makes a new one in an empty library, so restoring it would add another each time.
 export async function makeBackup() {
-  const tabs = await allTabs();
+  const tabs = (await allTabs()).filter((t) => !t.sample);
   return JSON.stringify({
     tabappBackup: 1,                       // lets restore recognise its own format
     made: new Date().toISOString(),
@@ -172,7 +176,31 @@ export function writeTabs(records) {
   return run("readwrite", (s) => { for (const r of records) s.put(r); });
 }
 
-// ---------- When "Back up all" was last used ----------
+// ---------- Changes not yet in a backup file ----------
+let changedAt = 0;            // kept in memory too, in case localStorage is switched off
+let changeListener = null;
+export function onChange(fn) { changeListener = fn; }
+function noteChange(when) {
+  changedAt = when;
+  try { localStorage.setItem("tabapp.changed", String(changedAt)); } catch (e) { /* storage unavailable */ }
+  if (changeListener) changeListener();
+}
+export function notBackedUp() {
+  let saved = 0;
+  try { saved = Number(localStorage.getItem("tabapp.changed")) || 0; } catch (e) { /* storage unavailable */ }
+  return Math.max(saved, changedAt) > lastBackup();
+}
+
+// ---------- When the backup reminder was last answered ----------
+// Remembered between visits, so reopening the app does not bring the reminder back early.
+export function remindedAt() {
+  try { return Number(localStorage.getItem("tabapp.reminded")) || 0; } catch (e) { return 0; }
+}
+export function setRemindedAt(time) {
+  try { localStorage.setItem("tabapp.reminded", String(time)); } catch (e) { /* storage unavailable */ }
+}
+
+// ---------- When a backup file was last confirmed as saved ----------
 export function lastBackup() {
   try { return Number(localStorage.getItem("tabapp.lastBackup")) || 0; } catch (e) { return 0; }
 }

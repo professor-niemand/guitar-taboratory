@@ -108,13 +108,22 @@ body {
 
 /* The status line: one row of feedback under the top bar. It never wraps, so the layout
    below it cannot jump around as messages change length. */
+.stat { grid-area: stat; min-width: 0; }
 .status {
-  grid-area: stat; margin: 0; padding: 2px 10px;
+  margin: 0; padding: 2px 10px;
   font-size: 0.82rem; color: var(--sub); background: var(--bg);
   min-height: 1.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
 .status.long { overflow: visible; white-space: normal; }   /* error and restore messages */
+
+/* The backup reminder: one compact row under the status line. */
+.savebar {
+  display: flex; align-items: center; gap: 6px; padding: 3px 8px;
+  background: var(--paper); color: var(--on-paper); border-block: 2px solid var(--hl);
+}
+.savebar span { flex: 1 1 0; min-width: 0; font-size: min(0.85rem, 3.9vw); line-height: 1.2; }
+.savebar .btn { flex: none; min-height: 38px; padding: 2px 10px; font-size: min(0.9rem, 3.9vw); }
 
 /* ---------- Buttons ----------
    Every clickable control shares one shape so the size and corner settings apply once. */
@@ -495,7 +504,7 @@ html[data-btnstyle="outline"] .warn .btn { background: var(--paper); }
    The .printing class is added by the app just before it opens the print window, so the
    same tidy-up applies whether the user prints from the app or from the browser menu. */
 body.printing { display: block; height: auto; background: #fff; }
-body.printing .top, body.printing .status, body.printing .panel,
+body.printing .top, body.printing .stat, body.printing .panel,
 body.printing .foot, body.printing #sel, body.printing dialog { display: none !important; }
 body.printing #scroll { overflow: visible; border: 0; background: #fff; }
 body.printing #score { width: 760px; margin: 0 auto; }   /* a page-like width, centred */
@@ -504,7 +513,7 @@ body.printing .at-cursor-bar, body.printing .at-cursor-beat, body.printing .at-s
 @media print {
   @page { size: A4; margin: 12mm; }
   body { display: block; height: auto; background: #fff; }
-  .top, .status, .panel, .foot, #sel, dialog { display: none !important; }
+  .top, .stat, .panel, .foot, #sel, dialog { display: none !important; }
   #scroll { overflow: visible; border: 0; background: #fff; }
 }
 

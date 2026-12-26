@@ -49,7 +49,15 @@
   </header>
 
   <!-- One line of feedback. role="status" + aria-live make a screen reader read changes out. -->
-  <p class="status" id="status" role="status" aria-live="polite">Starting…</p>
+  <div class="stat">
+    <p class="status" id="status" role="status" aria-live="polite">Starting…</p>
+    <!-- Reminds the user to keep a copy of their tabs in a file. -->
+    <div class="savebar" id="saveBar" role="region" aria-label="Backup reminder" hidden>
+      <span id="saveBarText" aria-live="polite"></span>
+      <button class="btn primary" id="saveBarYes" type="button"></button>
+      <button class="btn" id="saveBarNo" type="button"></button>
+    </div>
+  </div>
 
   <!-- The file picker lives here, hidden; buttons elsewhere click it. -->
   <input type="file" id="fileInput" hidden
@@ -255,6 +263,31 @@
     <h3>Naming and saving</h3>
     <p>Tap the name at the top to rename a tab. That name is printed above the music and
        suggested as the file name when you tap Save.</p>
+    <h3>Keeping your tabs safe</h3>
+    <p>Your tabs are kept inside this browser, on this device. Nothing is uploaded, so nobody else
+       has a copy. If the browser's data is wiped, your tabs go with it. A <b>backup file</b> is
+       your spare copy.</p>
+    <p><b>To back up:</b> tap <b>Save now</b> on the reminder, or <b>My tabs</b>, then <b>Back up all</b>.
+       One file holds all your tabs. The app cannot see your Downloads folder, so look for the file
+       there, then tap <b>Yes</b>. Only then does it count as your last backup.</p>
+    <p><b>To get your tabs back:</b> tap <b>My tabs</b>, then <b>Open file…</b>, and pick the newest
+       backup. Your own tabs can be edited straight away, as before.</p>
+    <p><b>Browsers that wipe data when they close:</b> some browsers have a setting for this, such as
+       “Clear data on exit” in Brave. It is good for privacy and you can keep it on, but it also
+       removes your tabs. Back up before you close the browser, and open the backup next time.</p>
+    <p><b>The reminder:</b> it shows only when you have changes that are not in a backup file.
+       In <b>Settings</b>, under <b>Backup</b>, choose how often:</p>
+    <ul>
+      <li><b>Never:</b> no reminders. You can still use Back up all.</li>
+      <li><b>Once per visit:</b> after you answer, it stays away until you next open the app, even if
+          you make more changes.</li>
+      <li><b>Every 30 minutes</b> or <b>Every hour:</b> after you answer, it stays away for that long.</li>
+    </ul>
+    <p>The app cannot ask you at the moment you close it, because browsers do not reliably allow that.
+       A browser that wipes its data also forgets this choice, so it starts again at Every 30 minutes.</p>
+    <p><b>Old backups:</b> each backup is a new file with the date and time in its name. The app cannot
+       replace or delete files, so remove old ones yourself when you like. Anyone who uses this
+       device can see the files in Downloads.</p>
     <h3>Techniques</h3>
     <dl id="techGuide"></dl>
     <p class="tip">Keyboard on a computer: number keys type frets, arrow keys move, Backspace deletes, Space plays, Ctrl+Z undoes.</p>
@@ -272,6 +305,7 @@
       <button type="button" data-tab="colours" aria-pressed="true">Colours</button>
       <button type="button" data-tab="fonts" aria-pressed="false">Fonts</button>
       <button type="button" data-tab="buttons" aria-pressed="false">Buttons</button>
+      <button type="button" data-tab="backup" aria-pressed="false">Backup</button>
     </div>
 
     <div class="tabpane" data-pane="colours">
@@ -308,6 +342,15 @@
       <div class="seg" id="cornerSeg"></div>
       <div class="label">Number pad position</div>
       <div class="seg" id="padSeg"></div>
+    </div>
+
+    <div class="tabpane" data-pane="backup" hidden>
+      <div class="label">Remind me to back up</div>
+      <div class="seg" id="remindSeg"></div>
+      <p class="tip">Only when you have changes that are not in a backup file yet. The app cannot
+         ask you as you close it, so it reminds you while you work.</p>
+      <p class="tip">Does your browser wipe its data when it closes? Then it wipes your tabs and this
+         choice too, and the choice goes back to Every 30 minutes. More in Help (?).</p>
     </div>
 
     <div class="chips">
