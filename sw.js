@@ -1,6 +1,6 @@
 // Service worker: keeps a copy of the whole app on this device so it opens offline.
 // VERSION changes whenever the files change, which makes browsers fetch the new copy.
-const VERSION = "90b550f69f7f";
+const VERSION = "073cb14b3291";
 const CACHE = "guitar-tab-" + VERSION;
 const FILES = [
  "./",
@@ -8,6 +8,8 @@ const FILES = [
  "css/style.css",
  "icons/icon-192.png",
  "icons/icon-512.png",
+ "icons/icon-maskable-512.png",
+ "icons/logo.svg",
  "index.html",
  "js/app.js",
  "js/appearance.js",
