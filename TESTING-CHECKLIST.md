@@ -46,6 +46,13 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Open Bars and beats: try + Bar after, Copy bar, Delete bar, Insert beat, Delete beat. → *Each does what it says; Delete bar asks first.*
 - [ ] Use ↶ and ↷. → *Each step undoes or redoes one change.*
 - [ ] Tap ▶ while in Edit mode. → *It plays what you made.*
+- [ ] Tap Fretboard (beside the bar and beat number). → *A guitar neck replaces the number keys. The button now says Number pad.*
+- [ ] Tap a spot on the neck. → *You hear the note, it is marked, and its number appears on the same string in the tab.*
+- [ ] Tap spots on two other strings. → *A chord: all three stay marked.*
+- [ ] Tap one of the marked notes that is not the highlighted one. → *It becomes the highlighted one. Tap it again: it is removed.*
+- [ ] Swipe the neck sideways and tap fret 12. → *Swiping adds no notes; the tap does.*
+- [ ] Settings, Buttons, Left-handed. → *The open strings are now on the right. The tab does not change.*
+- [ ] Reload the page. → *Fretboard and Left-handed are remembered.*
 
 ## 4. Techniques (look and sound)
 

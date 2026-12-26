@@ -44,6 +44,7 @@ let rec = null;                    // the library record that is open (a song, o
 let song = null;                   // the editable tab data; null when an opened file is on screen
 let mode = "play";                 // "play" (practice tools) or "edit" (editing tools)
 let cur = { bar: 0, beat: 0 };     // which beat is selected, counting from zero
+let labelledTuning = "";           // the tuning the string names on screen belong to
 let curString = 5;                 // which string the number pad types on (1 = thinnest)
 let curLen = { d: 4, dot: false }; // the note length the pad will use (4 = quarter note)
 let plusTens = 0;                  // 0, 10 or 20: added to the next digit, for frets above 9
@@ -521,7 +522,9 @@ function pressTech(t) {
 // The string buttons are rebuilt whenever the tuning changes, because their labels
 // (e, B, G, D, A, E for standard tuning) come from the tuning.
 function buildStringRow() {
-  const labels = M.stringLabels(song ? song.tuning : "standard");
+  labelledTuning = song ? song.tuning : "standard";
+  const labels = M.stringLabels(labelledTuning);
+  buildNeck(labels);
   const row = $("stringRow");
   row.innerHTML = "";                       // clear anything from the previous tuning
   labels.forEach((label, i) => {
@@ -565,6 +568,7 @@ function buildTechRow() {
 // Make every control in the edit panel match the selected beat. Called after any change.
 function refreshEditUi() {
   if (!song) return;
+  if (song.tuning !== labelledTuning) buildStringRow();   // for example after undoing a new tuning
   // A harmless stand-in keeps the rest of this function simple if the beat has gone.
   const beat = M.beatAt(song, cur) || { notes: [], bfx: [], rest: true };
   const note = beat.notes.find((n) => n.s === curString);   // the note on the chosen string, if any
@@ -579,6 +583,8 @@ function refreshEditUi() {
     b.setAttribute("aria-pressed", String(n === curString));
     b.classList.toggle("has", beat.notes.some((x) => x.s === n));
   }
+
+  refreshNeck(beat);
 
   // Note length buttons.
   for (const b of $("lengthRow").querySelectorAll("button[data-d]")) {
@@ -633,6 +639,125 @@ function applyLengthToBeat() {
 
 // One listener for the whole pad instead of sixteen. closest() finds the button that was
 // tapped even if the tap landed on something inside it.
+// ---------- The fretboard ----------
+// Shown instead of the number keys when chosen. A position holds one <div> acting as a
+// button: there are 150 of them, so they are left out of the Tab key order. The keyboard has
+// the number and arrow keys for the same job.
+const INLAYS = { 3: 1, 5: 1, 7: 1, 9: 1, 12: 2, 15: 1, 17: 1, 19: 1, 21: 1, 24: 2 };   // fret: how many dots
+
+function buildNeck(labels) {
+  const neck = $("neck");
+  neck.innerHTML = "";
+  const add = (cls, col, row, text) => {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.style.gridColumn = col; el.style.gridRow = row;
+    if (text !== undefined) el.textContent = text;
+    neck.append(el);
+    return el;
+  };
+  add("name", 1, 1, "").setAttribute("aria-hidden", "true");
+  for (let f = 0; f <= M.MAX_FRET; f++) add("num", f + 2, 1, f).setAttribute("aria-hidden", "true");
+  labels.forEach((label, i) => {
+    add("name", 1, i + 2, label).dataset.s = i + 1;
+    for (let f = 0; f <= M.MAX_FRET; f++) {
+      const c = add("spot" + (f ? "" : " open"), f + 2, i + 2);
+      c.dataset.s = i + 1; c.dataset.f = f;
+      c.setAttribute("role", "button");
+      c.setAttribute("aria-label", "String " + (i + 1) + ", " + label + ", " + (f ? "fret " + f : "open"));
+      c.append(document.createElement("span"));   // the marker, shown when there is a note here
+    }
+  });
+  for (const f of Object.keys(INLAYS)) {
+    for (const row of INLAYS[f] === 2 ? ["3 / 5", "5 / 7"] : ["4 / 6"]) add("inlay", Number(f) + 2, row);
+  }
+}
+
+// Mark the notes of the selected beat. The chosen one gets the highlight colour.
+let neckBeat = "";      // the beat last shown, to notice when the selection moves
+function refreshNeck(beat) {
+  for (const c of $("neck").querySelectorAll(".spot")) {
+    const s = Number(c.dataset.s);
+    const note = beat.notes.find((n) => n.s === s && n.f === Number(c.dataset.f));
+    c.classList.toggle("has", !!note);
+    c.classList.toggle("on", !!note && s === curString);
+    c.setAttribute("aria-pressed", String(!!note));
+    c.firstChild.textContent = !note ? "" : (note.fx || []).includes("x") ? "x" : note.f;
+  }
+  for (const n of $("neck").querySelectorAll(".name[data-s]")) n.classList.toggle("on", Number(n.dataset.s) === curString);
+  const here = rec.id + ":" + cur.bar + ":" + cur.beat;
+  if (here !== neckBeat) { neckBeat = here; revealNeck(); }
+}
+
+// Slide the neck so the notes of the selected beat can be seen. It stays put if one already is,
+// so the neck does not move under the user's finger.
+function revealNeck() {
+  const neck = $("neck"), box = neck.getBoundingClientRect();
+  const notes = [...neck.querySelectorAll(".spot.has")];
+  if (!box.width || !notes.length) return;
+  const name = neck.querySelector(".name").offsetWidth, left = settings.hand === "left";
+  const from = box.left + (left ? 0 : name), to = box.right - (left ? name : 0);   // clear of the string names
+  if (notes.some((c) => { const r = c.getBoundingClientRect(); return r.left >= from - 1 && r.right <= to + 1; })) return;
+  const r = (notes.find((c) => c.classList.contains("on")) || notes[0]).getBoundingClientRect();
+  neck.scrollLeft += (r.left + r.right) / 2 - (from + to) / 2;
+}
+
+// A tap on the neck: add or move a note, choose one that is there, or remove the chosen one.
+function tapNeck(string, fret) {
+  if (!song) return;
+  lastDigit = { at: 0, key: "", fret: 0 };
+  const beat = M.beatAt(song, cur);
+  const note = beat && beat.notes.find((n) => n.s === string && n.f === fret);
+  if (note && string === curString) { edit((s) => M.clearNote(s, cur, string)); return; }
+  curString = string;
+  if (note) { refreshEditUi(); hearNote(string, fret); return; }
+  edit((s) => M.setFret(s, cur, string, fret, curLen));
+  // Handing over the changed music silences the player, so redraw now and sound the note after.
+  hearNext = [string, fret];
+  flushShow();
+}
+let hearNext = null;
+api.midiLoaded.on(() => {
+  if (!hearNext) return;
+  const [string, fret] = hearNext;
+  hearNext = null;
+  if (song) hearNote(string, fret);
+});
+
+// Sound one note in the tab's own guitar sound and tuning.
+function hearNote(string, fret) {
+  if (!ready || api.playerState === alphaTab.synth.PlayerState.Playing) return;
+  try {
+    const one = Object.assign(M.newSong(""), { tuning: song.tuning, sound: song.sound });
+    one.bars = [{ beats: [{ d: 2, dot: false, rest: false, bfx: [], notes: [{ s: string, f: fret, fx: [] }] }] }];
+    const importer = new alphaTab.importer.AlphaTexImporter();
+    importer.initFromString(M.toAlphaTex(one), api.settings);
+    const score = importer.readScore();
+    score.finish(api.settings);
+    api.playNote(score.tracks[0].staves[0].bars[0].voices[0].beats[0].notes[0]);
+  } catch (e) {
+    console.warn("Could not sound the note:", e);   // the note itself is in the tab
+  }
+}
+
+$("neck").addEventListener("click", (e) => {
+  const c = e.target.closest(".spot");
+  if (c) tapNeck(Number(c.dataset.s), Number(c.dataset.f));
+});
+
+// The button names what you would switch to.
+function showEntry() { $("entryBtn").textContent = settings.entry === "frets" ? A.ENTRY.pad : A.ENTRY.frets; }
+$("entryBtn").addEventListener("click", () => {
+  settings.entry = settings.entry === "frets" ? "pad" : "frets";
+  plusTens = 0;
+  A.saveSettings(settings);
+  A.applyToPage(settings);
+  showEntry();
+  refreshEditUi();
+  revealNeck();
+  setTimeout(placeSelection, 50);   // the tab may have changed height
+});
+
 $("pad").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-k]");
   if (b) pressKey(b.dataset.k);
@@ -665,7 +790,7 @@ function setMode(m) {
   $("modeEdit").setAttribute("aria-pressed", String(m === "edit"));
   $("modePlay").setAttribute("aria-pressed", String(m === "play"));
   $("undoBtn").hidden = $("redoBtn").hidden = m !== "edit";   // undo only makes sense while editing
-  if (m === "edit") refreshEditUi();
+  if (m === "edit") { refreshEditUi(); revealNeck(); }
   // The panels have just changed size, so wait for the layout to settle before measuring.
   setTimeout(placeSelection, 50);
 }
@@ -1659,6 +1784,9 @@ function buildSettings() {
   buildSeg("styleSeg", A.BTN_STYLES, "btnStyle", (v) => v, null);
   buildSeg("cornerSeg", A.CORNERS, "corners", (v) => v[0], null);
   buildSeg("padSeg", A.PAD_POS, "pad", (v) => v, null);
+  buildSeg("handSeg", A.HANDS, "hand", (v) => v, null);
+  showEntry();           // Reset puts the number pad back
+  revealNeck();          // turning the neck round moves everything on it
   $("fretBold").checked = settings.fretBold;
   buildSeg("remindSeg", A.REMIND, "remind", (v) => v[0], null);
   updateSaveBar();       // the choice may have just changed
@@ -1823,6 +1951,7 @@ async function startup(forceOther) {
 buildGuide();        // the technique list in the help dialog
 buildStringRow();    // placeholder string buttons until a tab is loaded
 buildTechRow();
+showEntry();
 setMode("play");
 setStatus("Loading…");
 await startup(false);

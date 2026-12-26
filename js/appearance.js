@@ -48,6 +48,9 @@ export const BTN_STYLES = { filled: "Filled", outline: "Outline", soft: "Soft" }
 export const CORNERS    = { sharp: ["Sharp", "3px"], soft: ["Soft", "10px"], round: ["Round", "999px"] }; // corner rounding
 export const PAD_POS    = { left: "Left", bottom: "Bottom", right: "Right" };                            // where the number pad sits
 
+export const HANDS      = { right: "Right-handed", left: "Left-handed" };                                // which way round the fretboard is
+export const ENTRY      = { pad: "Number pad", frets: "Fretboard" };                                     // how notes are typed in
+
 // How often to remind about backups: [label, minutes]. null = once each time the app is opened.
 export const REMIND = { never: ["Never", 0], visit: ["Once per visit", null], half: ["Every 30 minutes", 30], hour: ["Every hour", 60] };
 
@@ -65,6 +68,8 @@ export function defaults() {
     btnStyle: "filled",                 // which of BTN_STYLES
     corners: "soft",                    // which of CORNERS
     pad: "bottom",                      // which of PAD_POS
+    entry: "pad",                       // which of ENTRY
+    hand: "right",                      // which of HANDS
     remind: "half",                     // which of REMIND
   };
 }
@@ -101,6 +106,8 @@ export function loadSettings() {
   if (!["auto", "light", "dark"].includes(s.mode)) s.mode = "auto";
   s.fretBold = !!s.fretBold;                                   // force a true/false value
   if (!Object.hasOwn(REMIND, s.remind)) s.remind = "half";
+  if (!Object.hasOwn(ENTRY, s.entry)) s.entry = "pad";
+  if (!Object.hasOwn(HANDS, s.hand)) s.hand = "right";
   return s;
 }
 
@@ -245,10 +252,12 @@ export function applyToPage(s) {
   set("--ctl", BTN_SIZES[s.btnSize][1] + "px");  // the height every button and text box uses
   set("--radius", CORNERS[s.corners][1]);        // corner rounding
 
-  // Three flags the stylesheet switches layouts on.
+  // Flags the stylesheet switches layouts on.
   root.dataset.mode = mode;                      // html[data-mode="dark"]
   root.dataset.btnstyle = s.btnStyle;            // html[data-btnstyle="outline"]
   document.body.dataset.pad = s.pad;             // body[data-pad="left"]
+  document.body.dataset.entry = s.entry;         // body[data-entry="frets"]
+  document.body.dataset.hand = s.hand;           // body[data-hand="left"]
 
   // The colour the phone paints around the app when it is installed.
   const tc = document.querySelector('meta[name="theme-color"]');

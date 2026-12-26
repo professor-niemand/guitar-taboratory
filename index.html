@@ -78,7 +78,11 @@
     <div id="editPanel" class="edit">
       <div class="edit-top">
         <div class="group">
-          <div class="label">String <span class="hint" id="posInfo"></span></div>
+          <div class="entry-line">
+            <div class="label">String <span class="hint" id="posInfo"></span></div>
+            <!-- Switches between the number pad and the fretboard; it names the one you get. -->
+            <button class="btn" type="button" id="entryBtn">Fretboard</button>
+          </div>
           <!-- Filled in by the app, because the labels change with the tuning. -->
           <div class="chips" id="stringRow" role="group" aria-label="String"></div>
         </div>
@@ -103,6 +107,8 @@
         <button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button>
         <button type="button" data-k="9">9</button><button type="button" data-k="0">0</button><button type="button" data-k="back" aria-label="Delete the note on this string">⌫</button><button type="button" data-k="rest">Rest</button>
         <button type="button" data-k="prev">‹ Back</button><button type="button" data-k="next">Next ›</button><button type="button" data-k="plus" id="plusKey" title="Add ten to the next number you tap">+10</button><button type="button" data-k="power" title="Power chord from the note on this string">Power</button>
+        <!-- The guitar neck, filled in by the app. Shown instead of the number keys. -->
+        <div class="neck" id="neck" role="group" aria-label="Fretboard"></div>
       </div>
 
       <div class="edit-more">
@@ -257,13 +263,53 @@
   <!-- Help and the technique guide. The guide list is filled in by the app. -->
   <dialog id="helpDlg" class="sheet">
     <h2>Help</h2>
+    <h3>How a tab works</h3>
+    <p>The six lines are the six strings. The top line is the thinnest string and the bottom line
+       is the thickest. A number says which fret to press; 0 means play the string open, without
+       pressing. You read from left to right. Numbers above each other are played together: a chord.</p>
     <h3>Making a tab</h3>
     <ol>
-      <li>Tap <b>Edit</b>. Tap a spot on the tab to pick a beat (it gets a coloured box).</li>
-      <li>Pick a <b>string</b> and a <b>note length</b>, then tap the fret number on the pad.</li>
-      <li>Tap <b>Next ›</b> to move on. Notes on different strings in the same beat make a chord.</li>
-      <li>Tap <b>Play</b> to hear it. Your work is saved on this device as you go.</li>
+      <li>Tap <b>My tabs</b>, then <b>+ New tab</b>, and give it a name.</li>
+      <li>You are now in <b>Edit</b>. The coloured box on the tab shows the beat you are working on.
+          Tap another spot on the tab to move the box.</li>
+      <li>Choose a <b>note length</b>. Quarter is one tap of your foot in most songs; 8th is twice as fast.</li>
+      <li>Put in a note with the <b>number pad</b> or the <b>fretboard</b> (see below).</li>
+      <li>Tap <b>Next ›</b> for the next beat. After the last bar, a new bar is added for you.</li>
+      <li>Tap <b>▶</b> to hear it. Your work is saved on this device as you go.</li>
     </ol>
+    <p>The button beside the bar and beat number switches between <b>Number pad</b> and <b>Fretboard</b>.
+       Both make the same tab, so you can swap whenever you like. The app remembers your choice.</p>
+    <h3>Using the number pad</h3>
+    <p>Good when you know the fret number.</p>
+    <ol>
+      <li>Tap a <b>string</b>, for example <b>5 A</b>.</li>
+      <li>Tap the <b>fret number</b>. For 12, tap 1 and then 2 quickly, or tap <b>+10</b> and then 2.</li>
+      <li>For a chord, tap another string and its number before you tap Next.</li>
+      <li>Wrong number? Tap the right one. <b>⌫</b> removes the note on the chosen string.</li>
+    </ol>
+    <p><b>Try it:</b> choose string <b>6 E</b> and <b>Quarter</b>. Tap 0, Next, 3, Next, 5, Next, 3. Then tap ▶.</p>
+    <h3>Using the fretboard</h3>
+    <p>Good when you know where your finger goes. It shows the neck with the strings in the same
+       order as the tab: thinnest at the top.</p>
+    <ol>
+      <li>Tap where your finger would press. The note goes into the tab and you hear it.
+          The column marked <b>0</b> is the open string.</li>
+      <li>Swipe the neck sideways to reach the higher frets, up to 24. The dots are where a guitar has them.</li>
+      <li>For a chord, tap one spot on each string before you tap Next. Every note in the beat stays
+          marked, so you can see the shape.</li>
+      <li>Tap another fret on the same string to move the note there.</li>
+      <li>The <b>chosen</b> note has the highlight colour; techniques and ⌫ work on that one. Tap another
+          marked note to choose it. Tap the chosen note again to remove it.</li>
+    </ol>
+    <p><b>Try it:</b> choose <b>Quarter</b>. On the bottom string, tap 0, Next, 3, Next, 5, Next, 3. Then tap ▶.
+       It is the same riff as with the number pad.</p>
+    <p><b>Left-handed?</b> In <b>Settings</b>, under <b>Buttons</b>, choose Left-handed to turn the neck round.</p>
+    <h3>Other keys</h3>
+    <ul>
+      <li><b>‹ Back</b> and <b>Next ›</b> move one beat. <b>Rest</b> makes the beat silent.</li>
+      <li><b>Power</b> makes a power chord from the chosen note, if it is on one of the three thickest strings.</li>
+      <li><b>↶</b> and <b>↷</b> undo and redo, one step at a time.</li>
+    </ul>
     <h3>Naming and saving</h3>
     <p>Tap the name at the top to rename a tab. That name is printed above the music and
        suggested as the file name when you tap Save.</p>
@@ -371,6 +417,10 @@
       <div class="seg" id="cornerSeg"></div>
       <div class="label">Number pad position</div>
       <div class="seg" id="padSeg"></div>
+      <div class="label">Fretboard</div>
+      <div class="seg" id="handSeg"></div>
+      <p class="tip">Left-handed turns the neck round, so the open strings are on the right.
+         The tab itself stays the same.</p>
     </div>
 
     <div class="tabpane" data-pane="backup" hidden>
