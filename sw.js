@@ -1,6 +1,6 @@
 // Service worker: keeps a copy of the whole app on this device so it opens offline.
 // VERSION changes whenever the files change, which makes browsers fetch the new copy.
-const VERSION = "bd61ec574de6";
+const VERSION = "90b550f69f7f";
 const CACHE = "guitar-tab-" + VERSION;
 const FILES = [
  "./",
@@ -13,6 +13,7 @@ const FILES = [
  "js/appearance.js",
  "js/model.js",
  "js/store.js",
+ "js/tutorial.js",
  "manifest.webmanifest",
  "vendor/alphatab/LICENSE-alphaTab-MPL-2.0.txt",
  "vendor/alphatab/LICENSE-alphaTab-third-party.txt",
