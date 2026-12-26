@@ -12,12 +12,12 @@ Tick each box. If something does not behave as written, note the number and what
 
 - [ ] Tap the ▶ button. → *You hear a guitar-like sound; the orange cursor moves and the page scrolls with it.*
 - [ ] Tap ❚❚, then ■. → *Pause keeps its place; Stop goes back to the start.*
-- [ ] Move the Speed slider to 50%, then play. → *Slower. The % number changes.*
+- [ ] Move the Speed slider to 50%, then play. → *Slower. The beats per minute (BPM) beside it change.*
 - [ ] Tick Metronome, then play. → *You hear clicks. Untick: they stop.*
 - [ ] Tick Count-in, press play. → *One bar of clicks before the music.*
 - [ ] Tick Loop, play and wait. → *It starts again from the beginning by itself.*
 - [ ] Open Practice tools, tick Loop only bars, choose bars 2 to 3. → *Only those bars repeat.*
-- [ ] Tick Speed trainer (start 60, faster by 5) with Loop on, and let it repeat a few times. → *The speed number climbs a little on every repeat, up to 100%.*
+- [ ] Tick Speed trainer (start 60, faster by 5) with Loop on, and let it repeat a few times. → *The BPM climbs a little on every repeat, up to the speed of the song.*
 - [ ] Move the Zoom slider. → *The tab gets bigger and smaller.*
 - [ ] Tap a bar while stopped, then play. → *Playback starts from where you tapped.*
 - [ ] Under Sound, try all seven guitars. → *Each sounds different. The tab still has your choice after a reload.*
@@ -52,6 +52,8 @@ Tick each box. If something does not behave as written, note the number and what
 - [ ] Tap one of the marked notes that is not the highlighted one. → *It becomes the highlighted one. Tap it again: it is removed.*
 - [ ] Swipe the neck sideways and tap fret 12. → *Swiping adds no notes; the tap does.*
 - [ ] Settings, Buttons, Left-handed. → *The open strings are now on the right. The tab does not change.*
+- [ ] Computer or tablet held sideways, Fretboard on. → *The tab is above and the neck below, across the whole width. Number pad brings the tools back to the side.*
+- [ ] Phone held sideways, Fretboard on. → *All six strings and the fret numbers are visible below Back and Next.*
 - [ ] Reload the page. → *Fretboard and Left-handed are remembered.*
 
 ## 4. Techniques (look and sound)

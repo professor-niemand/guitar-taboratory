@@ -206,6 +206,7 @@ api.scoreLoaded.on((score) => {
   if (!song && rec && M.isSound(rec.sound)) setProgram(M.SOUNDS[rec.sound].program);
   showSound();
 
+  noteTempo(score.tempo);                  // the BPM beside the Speed slider
   showTitle(want || "Untitled tab");       // the top bar
   fillSections(score.masterBars.length);   // the "loop only bars" dropdowns
 });
@@ -1562,12 +1563,23 @@ window.__finishPrint = finishPrint;
 $("playBtn").addEventListener("click", () => { if (ready) api.playPause(); });
 $("stopBtn").addEventListener("click", () => api.stop());
 
-// Speed is a percentage on screen and a multiplier inside alphaTab.
+// Speed is a multiplier inside alphaTab. On screen it is beats per minute (BPM).
+let tempo = 0;   // the music's own tempo where the player is now; 0 until something is open
+function showSpeed() {
+  const pct = Number($("speed").value);
+  $("speedOut").textContent = tempo ? Math.round(tempo * pct / 100) + " BPM" : pct + "%";
+}
+// Some songs change tempo on the way, so the number follows the playing position.
+function noteTempo(bpm) {
+  if (!(bpm > 0) || bpm === tempo) return;
+  tempo = bpm;
+  showSpeed();
+}
 function setSpeed(pct) {
   pct = Math.max(25, Math.min(150, Math.round(pct)));
   api.playbackSpeed = pct / 100;
   $("speed").value = String(pct);
-  $("speedOut").textContent = pct + "%";
+  showSpeed();
 }
 $("speed").addEventListener("input", (e) => setSpeed(Number(e.target.value)));
 
@@ -1727,6 +1739,7 @@ api.playerPositionChanged.on((e) => {
     }
   }
   lastTick = e.currentTick;
+  noteTempo(e.originalTempo);
 });
 $("trainer").addEventListener("change", (e) => {
   if (!e.target.checked) return;
