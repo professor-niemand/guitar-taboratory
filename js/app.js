@@ -25,7 +25,15 @@ const scrollBox = $("scroll");
 
 // Put one line of feedback under the top bar. `long` lets an important message wrap onto
 // more lines instead of being cut off on a phone.
-const setStatus = (t, long) => { $("status").textContent = t; $("status").classList.toggle("long", !!long); };
+// `long` lets the message wrap; `ms`, if given, clears it after that many milliseconds.
+// Any newer message cancels that timer, so it can never clear the wrong one.
+let statusTimer = null;
+const setStatus = (t, long, ms) => {
+  clearTimeout(statusTimer);
+  $("status").textContent = t;
+  $("status").classList.toggle("long", !!long);
+  if (ms) statusTimer = setTimeout(() => setStatus(""), ms);
+};
 
 // Wait a number of milliseconds. Used to space out downloads so browsers do not drop any.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -1213,7 +1221,7 @@ $("saveBarYes").addEventListener("click", () => {
   reminderAnswered();      // the next reminder is counted from here
   showLastBackup();
   updateSaveBar();
-  setStatus("Backup done. To restore it, use My tabs, Open file… and pick that file.", true);
+  setStatus("Backup done. To restore it, use My tabs, Open file… and pick that file.", true, 8000);
 });
 $("saveBarNo").addEventListener("click", () => {
   if (madeAt) { madeAt = 0; setStatus("Not counted as backed up. You can try again."); }
